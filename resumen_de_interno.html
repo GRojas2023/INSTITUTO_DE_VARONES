@@ -593,18 +593,12 @@
                     </button>
                 </div>
                 <div class="flex-1 space-y-4">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h1 id="interno-nombre" class="text-headline-lg font-headline-lg text-primary">Buscar interno</h1>
-                            <p id="interno-subtitulo" class="text-body-lg text-on-surface-variant font-medium">Ingrese un N° L.P.U. para cargar los datos de la hoja internos.</p>
-                        </div>
-                        <div class="flex gap-2">
-                            <span
-                                id="interno-situacion-badge"
-                                class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-label-md border border-green-200">SIN DATOS</span>
-                            <span
-                                id="interno-fase-badge"
-                                class="px-3 py-1 bg-primary-container text-on-primary-container rounded-full text-label-md border border-outline-variant">FASE: -</span>
+                    <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.7fr)] md:grid-rows-2 gap-x-8 gap-y-1">
+                        <h1 id="interno-nombre" class="text-headline-lg font-headline-lg text-primary">Buscar interno</h1>
+                        <p id="interno-subtitulo" class="text-body-lg text-on-surface-variant font-medium">Ingrese un N° L.P.U. para cargar los datos de la hoja internos.</p>
+                        <div class="md:col-start-2 md:row-start-1 md:row-span-2 min-w-0 flex flex-col justify-center mt-3 md:mt-0">
+                            <span class="text-label-md text-on-surface-variant block mb-1">ALOJAMIENTO</span>
+                            <span class="text-body-md font-semibold" data-field="ALOJAMIENTO">-</span>
                         </div>
                     </div>
                     <div
@@ -658,7 +652,7 @@
                         </div>
                         <div>
                             <span class="text-label-md text-on-surface-variant block mb-1">PERIODO</span>
-                            <span class="text-body-md font-semibold" data-field="PERIODO">-</span>
+                            <span class="text-body-md font-semibold" data-field="PERIODO_TRATAMIENTO">-</span>
                         </div>
                         <div>
                             <span class="text-label-md text-on-surface-variant block mb-1">NACIONALIDAD</span>
@@ -1179,8 +1173,6 @@
         const searchSuggestions = document.querySelector("#search-suggestions");
         const internoNombre = document.querySelector("#interno-nombre");
         const internoSubtitulo = document.querySelector("#interno-subtitulo");
-        const situacionBadge = document.querySelector("#interno-situacion-badge");
-        const faseBadge = document.querySelector("#interno-fase-badge");
         const resumenFields = Array.from(document.querySelectorAll("[data-field]"));
         const editPhotoButton = document.querySelector("#edit-photo-button");
         const photoModalBackdrop = document.querySelector("#photo-modal-backdrop");
@@ -1246,8 +1238,6 @@
         const resetResumen = () => {
             selectedInterno = null;
             if (internoNombre) internoNombre.textContent = "Buscar interno";
-            if (situacionBadge) situacionBadge.textContent = "SIN DATOS";
-            if (faseBadge) faseBadge.textContent = "FASE: -";
             resumenFields.forEach((field) => {
                 field.textContent = "-";
             });
@@ -1320,13 +1310,10 @@
             const nombre = valueFor(row, "APELLIDO Y NOMBRE") || "Interno sin nombre";
             const lpu = valueFor(row, "L.P.U.");
             const situacionLegal = valueFor(row, "SITUACION LEGAL");
-            const fase = valueFor(row, "FASE");
             selectedInterno = { row, nombre, lpu };
 
             if (internoNombre) internoNombre.textContent = nombre;
             setStatus(`L.P.U. ${lpu || "-"} · ${situacionLegal || "Sin situación legal"}`);
-            if (situacionBadge) situacionBadge.textContent = situacionLegal || "SIN DATOS";
-            if (faseBadge) faseBadge.textContent = `FASE: ${fase || "-"}`;
 
             resumenFields.forEach((field) => {
                 const headerName = field.dataset.field;
