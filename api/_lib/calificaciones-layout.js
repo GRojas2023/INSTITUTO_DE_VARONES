@@ -9,6 +9,11 @@ const MOTIVOS_CALIFICACION = [
   "Cambio de Periodo o Fase",
 ];
 
+const MOTIVO_PERIODO_CALIFICATORIO_PATTERN = /^[1-4]° Periodo Calificatorio\/\d{4}$/;
+
+const isMotivoCalificacionValido = (motivo) => MOTIVOS_CALIFICACION.includes(motivo)
+  || MOTIVO_PERIODO_CALIFICATORIO_PATTERN.test(motivo);
+
 const normalizeHeader = (value) => String(value || "")
   .toLowerCase()
   .normalize("NFD")
@@ -37,7 +42,7 @@ const buildCalificacionRow = (headers, record = {}, metadata = {}) => {
   const motivo = recordValue(record, "motivo", "MOTIVO");
   const lpu = recordValue(record, "lpu", "LPU", "L.P.U.");
   if (!motivo) throw new Error("Selecciona un motivo de calificación.");
-  if (!MOTIVOS_CALIFICACION.includes(motivo)) {
+  if (!isMotivoCalificacionValido(motivo)) {
     throw new Error("El motivo de calificación no es válido para la hoja CALIFICACION.");
   }
   if (!lpu) throw new Error("Selecciona un interno con L.P.U. antes de guardar.");
@@ -138,5 +143,6 @@ module.exports = {
   CALIFICACION_SHEET_TITLE,
   MOTIVOS_CALIFICACION,
   buildCalificacionRow,
+  isMotivoCalificacionValido,
   normalizeHeader,
 };

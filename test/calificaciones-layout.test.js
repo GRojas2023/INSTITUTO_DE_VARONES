@@ -19,7 +19,7 @@ test("ubica la calificación por encabezado aunque las columnas estén reordenad
   ];
   const row = buildCalificacionRow(headers, {
     lpu: "435770",
-    motivo: "1° Periodo Calificatorio",
+    motivo: "1° Periodo Calificatorio/2026",
     dsi: "Si cumplió",
     sas: "En Cumplimiento",
     trab: "No cumplió",
@@ -34,7 +34,7 @@ test("ubica la calificación por encabezado aunque las columnas estén reordenad
   });
 
   assert.equal(row[headers.indexOf("L.P.U.")], "435770");
-  assert.equal(row[headers.indexOf("MOTIVO")], "1° Periodo Calificatorio");
+  assert.equal(row[headers.indexOf("MOTIVO")], "1° Periodo Calificatorio/2026");
   assert.equal(row[headers.indexOf("DSI")], "Si cumplió");
   assert.equal(row[headers.indexOf("SAS")], "En Cumplimiento");
   assert.equal(row[headers.indexOf("TRAB")], "No cumplió");

@@ -1384,6 +1384,7 @@
     const calificacionCount = document.querySelector("#calificacion-count");
     const calificacionEntryForm = document.querySelector("#calificacion-entry-form");
     const calificacionMotivo = document.querySelector("#calificacion-motivo");
+    const calificacionYear = new Date().getFullYear();
     const guardarCalificacionButton = document.querySelector("#guardar-calificacion");
     const calificacionFormStatus = document.querySelector("#calificacion-form-status");
     const periodosCalificatoriosSection = document.querySelector("#periodos-calificatorios-section");
@@ -1496,7 +1497,13 @@
       "2° Periodo Calificatorio",
       "3° Periodo Calificatorio",
       "4° Periodo Calificatorio",
-    ]);
+    ].map((motivo) => `${motivo}/${calificacionYear}`));
+
+    Array.from(calificacionMotivo.options).forEach((option) => {
+      if (!/^[1-4]° Periodo Calificatorio$/.test(option.value)) return;
+      option.value = `${option.value}/${calificacionYear}`;
+      option.textContent = option.value;
+    });
 
     const setConditionalSectionActive = (section, active) => {
       if (!section) return;
