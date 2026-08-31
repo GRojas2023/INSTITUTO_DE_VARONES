@@ -11,6 +11,11 @@ const {
   getSancionLayout,
   mapSancionRowByLayout,
 } = require("./api/_lib/sanciones-layout");
+const {
+  CALIFICACION_RANGE,
+  CALIFICACION_SHEET_TITLE,
+  buildCalificacionRow,
+} = require("./api/_lib/calificaciones-layout");
 const fs = require("fs/promises");
 const http = require("http");
 const os = require("os");
@@ -89,6 +94,7 @@ let internosCache = null;
 let personalComplejoCache = null;
 let alojamientoCache = null;
 let novedadesCache = null;
+let calificacionCache = null;
 let parteDiarioActualCache = null;
 
 const sendJson = (res, status, payload) => {
@@ -1205,6 +1211,32 @@ const getNovedadesRows = async (forceRefresh = false) => {
   };
 
   return novedadesCache.data;
+};
+
+const getCalificacionRows = async (forceRefresh = false) => {
+  if (!forceRefresh && calificacionCache && calificacionCache.expiresAt > Date.now()) {
+    return calificacionCache.data;
+  }
+
+  const data = rowsFromSheetValues(await getSheetValues(CALIFICACION_RANGE));
+  calificacionCache = {
+    data,
+    expiresAt: Date.now() + SHEET_CACHE_MS,
+  };
+
+  return calificacionCache.data;
+};
+
+const appendCalificacion = async (record = {}) => {
+  const { headers } = await getCalificacionRows();
+  const row = buildCalificacionRow(headers, record, {
+    timestamp: new Date().toISOString(),
+    id: crypto.randomUUID(),
+  });
+
+  await appendSheetRows(CALIFICACION_SHEET_TITLE, [row]);
+  calificacionCache = null;
+  return getCalificacionRows(true);
 };
 
 const findHeaderIndex = (headers, candidates) => {
@@ -2355,6 +2387,25 @@ const server = http.createServer(async (req, res) => {
   if (req.url.startsWith("/api/novedades") && req.method === "GET") {
     try {
       sendJson(res, 200, await getNovedadesRows());
+    } catch (error) {
+      sendJson(res, 500, { error: error.message });
+    }
+    return;
+  }
+
+  if (req.url.startsWith("/api/calificacion") && req.method === "GET") {
+    try {
+      sendJson(res, 200, await getCalificacionRows());
+    } catch (error) {
+      sendJson(res, 500, { error: error.message });
+    }
+    return;
+  }
+
+  if (req.url.startsWith("/api/calificacion") && req.method === "POST") {
+    try {
+      const body = await readJsonBody(req);
+      sendJson(res, 201, await appendCalificacion(body.record || {}));
     } catch (error) {
       sendJson(res, 500, { error: error.message });
     }

@@ -1,5 +1,7 @@
 const {
   getAlojamientoRows,
+  appendCalificacion,
+  getCalificacionRows,
   getNovedadesRows,
   getParteDiarioActual,
   getParteDiarioArchivado,
@@ -43,6 +45,16 @@ module.exports = async function handler(req, res) {
     if (name === "novedades") {
       if (req.method === "GET") {
         return res.status(200).json(await getNovedadesRows());
+      }
+      return res.status(405).json({ error: "Metodo no permitido." });
+    }
+
+    if (name === "calificacion") {
+      if (req.method === "GET") {
+        return res.status(200).json(await getCalificacionRows());
+      }
+      if (req.method === "POST") {
+        return res.status(201).json(await appendCalificacion(req.body?.record || {}));
       }
       return res.status(405).json({ error: "Metodo no permitido." });
     }

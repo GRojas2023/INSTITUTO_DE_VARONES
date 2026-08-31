@@ -8,6 +8,11 @@ const {
   getSancionLayout,
   mapSancionRowByLayout,
 } = require("./sanciones-layout");
+const {
+  CALIFICACION_RANGE,
+  CALIFICACION_SHEET_TITLE,
+  buildCalificacionRow,
+} = require("./calificaciones-layout");
 
 const SPREADSHEET_ID = "1DuK6GHozJGHSUQ7TVDIKODDm5XJnNpq9k9lheHWLvHE";
 const SHEET_RANGE = "consejo";
@@ -924,6 +929,21 @@ const getNovedadesRows = async () => {
   });
 };
 
+const getCalificacionRows = async () => rowsFromSheetValues(
+  await getSheetValues(CALIFICACION_RANGE)
+);
+
+const appendCalificacion = async (record = {}) => {
+  const { headers } = await getCalificacionRows();
+  const row = buildCalificacionRow(headers, record, {
+    timestamp: new Date().toISOString(),
+    id: crypto.randomUUID(),
+  });
+
+  await appendSheetRows(CALIFICACION_SHEET_TITLE, [row]);
+  return getCalificacionRows();
+};
+
 // Sanciones
 
 const getSancionesRows = async () => {
@@ -1661,6 +1681,8 @@ module.exports = {
   getPersonalComplejoOptions,
   getAlojamientoRows,
   getNovedadesRows,
+  getCalificacionRows,
+  appendCalificacion,
   findInternoByLpu,
   getSancionesRows,
   insertSancionRow,
