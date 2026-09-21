@@ -25,8 +25,8 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === "PUT") {
-      const { rowNumber, values = [] } = req.body || {};
-      return res.status(200).json(await updateSancionRow(rowNumber, values));
+      const { rowNumber, values = [], originalValues = [] } = req.body || {};
+      return res.status(200).json(await updateSancionRow(rowNumber, values, originalValues));
     }
 
     if (req.method === "DELETE") {

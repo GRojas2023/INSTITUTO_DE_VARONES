@@ -79,6 +79,13 @@ const isSancionTextLike = (value) =>
 const padSancionRow = (row) =>
   Array.from({ length: SANCIONES_HEADERS.length }, (_, index) => String(row?.[index] || ""));
 
+const getSancionRecordKey = (row) => {
+  const values = padSancionRow(row);
+  return [values[0], values[1], values[3], values[8]]
+    .map((value) => normalizeHeaderKey(value))
+    .join("|");
+};
+
 const normalizeSancionRowShape = (row) => {
   const values = padSancionRow(row);
 
@@ -143,6 +150,7 @@ module.exports = {
   SANCIONES_RANGE,
   SANCIONES_SHEET_TITLE,
   buildSancionValueRanges,
+  getSancionRecordKey,
   getSancionLayout,
   mapSancionRowByLayout,
   normalizeHeaderKey,

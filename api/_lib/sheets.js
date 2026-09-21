@@ -5,6 +5,7 @@ const {
   SANCIONES_RANGE,
   SANCIONES_SHEET_TITLE,
   buildSancionValueRanges,
+  getSancionRecordKey,
   getSancionLayout,
   mapSancionRowByLayout,
 } = require("./sanciones-layout");
@@ -1040,9 +1041,31 @@ const insertSancionRow = async (values) => {
   return getSancionesRows();
 };
 
-const updateSancionRow = async (rowNumber, values) => {
-  const targetRow = Number(rowNumber);
-  if (!Number.isInteger(targetRow) || targetRow < 2) {
+const resolveSancionRowNumber = async (rowNumber, originalValues) => {
+  const requestedRow = Number(rowNumber);
+  const hasRequestedRow = Number.isInteger(requestedRow) && requestedRow >= 2;
+  const originalKey = getSancionRecordKey(originalValues);
+
+  if (!originalKey.replace(/\|/g, "")) {
+    return hasRequestedRow ? requestedRow : null;
+  }
+
+  const current = await getSancionesRows();
+  const requestedIndex = current.rowNumbers.indexOf(requestedRow);
+  if (requestedIndex >= 0 && getSancionRecordKey(current.rows[requestedIndex]) === originalKey) {
+    return requestedRow;
+  }
+
+  const matches = current.rows
+    .map((row, index) => ({ rowNumber: current.rowNumbers[index], key: getSancionRecordKey(row) }))
+    .filter(({ key }) => key === originalKey);
+
+  return matches.length === 1 ? matches[0].rowNumber : null;
+};
+
+const updateSancionRow = async (rowNumber, values, originalValues) => {
+  const targetRow = await resolveSancionRowNumber(rowNumber, originalValues);
+  if (!targetRow) {
     throw new Error("Fila invalida para editar.");
   }
 

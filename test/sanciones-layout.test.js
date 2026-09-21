@@ -3,9 +3,17 @@ const assert = require("node:assert/strict");
 const {
   SANCIONES_HEADERS,
   buildSancionValueRanges,
+  getSancionRecordKey,
   getSancionLayout,
   mapSancionRowByLayout,
 } = require("../api/_lib/sanciones-layout");
+
+test("identifica una sancion por sus campos estables", () => {
+  const original = ["EX 123", "ACTA 7", "Interno", "44.123", "", "", "", "", "OI 9"];
+  const sameRecord = ["ex-123", "acta 7", "Otro nombre", "44123", "", "", "", "", "oi-9"];
+
+  assert.equal(getSancionRecordKey(original), getSancionRecordKey(sameRecord));
+});
 
 const columnNumber = (name) => [...name].reduce(
   (number, letter) => (number * 26) + letter.charCodeAt(0) - 64,

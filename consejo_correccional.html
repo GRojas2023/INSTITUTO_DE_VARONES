@@ -1478,7 +1478,7 @@
           </div>
           <div class="form-field">
             <label for="sancion-criterio-conducta">CRITERIO CONDUCTA</label>
-            <input id="sancion-criterio-conducta" name="criterioConducta" type="number" min="1" max="10" step="1">
+            <select id="sancion-criterio-conducta" name="criterioConducta"></select>
           </div>
           <div class="form-field">
             <label for="sancion-conducta-finaliza">CONDUCTA FINALIZA</label>
@@ -1618,6 +1618,7 @@
     const saveNewRecordButton = document.querySelector("#save-new-record");
     const sancionRecordModal = document.querySelector("#sancion-record-modal");
     const sancionRecordForm = document.querySelector("#sancion-record-form");
+    const sancionRecordModalTitle = sancionRecordModal?.querySelector(".modal-title");
     const closeSancionRecordButton = document.querySelector("#close-sancion-record");
     const cancelSancionRecordButton = document.querySelector("#cancel-sancion-record");
     const saveSancionRecordButton = document.querySelector("#save-sancion-record");
@@ -1674,6 +1675,7 @@
     let currentPage = 1;
     let editingRowNumber = null;
     let editingSancionRowNumber = null;
+    let editingSancionOriginalValues = null;
     const spreadsheetId = "1DuK6GHozJGHSUQ7TVDIKODDm5XJnNpq9k9lheHWLvHE";
     const sheetName = "consejo";
     const sancionesSheetName = "SANCIONES_RESUELTA";
@@ -1698,6 +1700,19 @@
       "CONCEPTO FINALIZA",
       "FASE FINALIZA",
     ];
+    const criterioConductaOptions = [
+      "",
+      "UN (01)",
+      "DOS (02)",
+      "TRES (03)",
+      "CUATRO (04)",
+      "CINCO (05)",
+    ];
+    const hiddenSancionPanelHeaders = new Set([
+      "CRITERIO CONCEPTO",
+      "CONCEPTO FINALIZA",
+      "FASE FINALIZA",
+    ]);
     const sheetsCallback = "renderConsejoCorreccional";
     const sancionesSheetsCallback = "renderSancionesResuelta";
     const viewConfig = {
@@ -2526,6 +2541,14 @@
       }
     };
 
+    const setCriterioConductaValue = (value) => {
+      if (!sancionCriterioConducta) return;
+      const score = scoreNumberFromText(value);
+      const option = Array.from(sancionCriterioConducta.options)
+        .find((item) => scoreNumberFromText(item.value) === score);
+      sancionCriterioConducta.value = option?.value || "";
+    };
+
     const findCalificacionByNumber = (number) => sancionCalificacionItems.find((item) => (
       scoreNumberFromText(item) === number
     )) || "";
@@ -2785,17 +2808,11 @@
       }
     };
 
-    const clampCriterion = (input) => {
-      if (!input || input.value === "") return;
-      const value = Math.min(10, Math.max(1, Number(input.value)));
-      input.value = Number.isFinite(value) ? String(value) : "";
-    };
-
     const updateSancionFinalScores = () => {
       const conductaInicioValue = sancionConductaInicio?.value || "";
       const criterioConductaValue = sancionCriterioConducta?.value || "";
-      const conductaInicio = conductaInicioValue === "" ? NaN : Number(conductaInicioValue);
-      const criterioConducta = criterioConductaValue === "" ? NaN : Number(criterioConductaValue);
+      const conductaInicio = scoreNumberFromText(conductaInicioValue);
+      const criterioConducta = scoreNumberFromText(criterioConductaValue);
 
       if (sancionConductaFinaliza) {
         const conductaFinal = conductaInicio - criterioConducta;
@@ -2826,13 +2843,18 @@
 
       if (!isOpen) {
         editingSancionRowNumber = null;
+        editingSancionOriginalValues = null;
         closeSancionMultiSelects();
         hideSancionInternoSuggestions();
       }
 
       if (isOpen) {
+        if (sancionRecordModalTitle) {
+          sancionRecordModalTitle.textContent = reset ? "Nueva sancion" : "Editar sancion";
+        }
         if (reset) {
           editingSancionRowNumber = null;
+          editingSancionOriginalValues = null;
           resetSancionForm();
         }
         sancionRecordStatus.textContent = "Cargando opciones...";
@@ -2863,7 +2885,7 @@
       setScoreSelectValue(sancionConductaInicio, rowValues[11]);
       setScoreSelectValue(sancionConceptoInicio, rowValues[12]);
       sancionFaseInicio.value = rowValues[13] || "";
-      sancionCriterioConducta.value = rowValues[14] || "";
+      setCriterioConductaValue(rowValues[14]);
       sancionConductaFinaliza.value = rowValues[16] || "";
 
       setCheckedValues(sancionTipoOptions, parseMultiValues(rowValues[6]));
@@ -2890,6 +2912,7 @@
 
     const openSancionEditForm = async (rowValues, rowNumber) => {
       editingSancionRowNumber = rowNumber;
+      editingSancionOriginalValues = [...rowValues];
       resetSancionForm();
       await setSancionModalOpen(true, { reset: false });
       setSancionFormValues(rowValues);
@@ -2901,6 +2924,9 @@
       const formData = new FormData(sancionRecordForm);
       const tipos = getCheckedValues(sancionTipoOptions);
       const articulos = getCheckedValues(sancionArticulosOptions);
+      const conceptoInicio = sancionConceptoInicio?.selectedOptions?.[0]?.textContent === "Seleccionar"
+        ? ""
+        : sancionConceptoInicio?.selectedOptions?.[0]?.textContent || "";
 
       return [
         formData.get("expediente") || "",
@@ -2915,12 +2941,12 @@
         formData.get("fechaOrdenInterna") || "",
         formData.get("sancion") || "",
         sancionConductaInicio?.selectedOptions?.[0]?.textContent === "Seleccionar" ? "" : sancionConductaInicio?.selectedOptions?.[0]?.textContent || "",
-        sancionConceptoInicio?.selectedOptions?.[0]?.textContent === "Seleccionar" ? "" : sancionConceptoInicio?.selectedOptions?.[0]?.textContent || "",
+        conceptoInicio,
         formData.get("faseInicio") || "",
         formData.get("criterioConducta") || "",
         "",
         formData.get("conductaFinaliza") || "",
-        "",
+        conceptoInicio,
         "",
       ].map((value) => String(value || "").trim());
     };
@@ -3034,10 +3060,15 @@
       const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
       const startIndex = (currentPage - 1) * pageSize;
       const visibleRows = tableRows.slice(startIndex, startIndex + pageSize);
+      const visibleColumnIndexes = tableHeaders
+        .map((header, index) => ({ header: String(header || "").trim().toUpperCase(), index }))
+        .filter(({ header }) => currentView !== "sanciones" || !hiddenSancionPanelHeaders.has(header))
+        .map(({ index }) => index);
 
       if (tableHeaders.length) {
         theadRow.innerHTML = "";
-        tableHeaders.forEach((headerText) => {
+        visibleColumnIndexes.forEach((columnIndex) => {
+          const headerText = tableHeaders[columnIndex];
           const th = document.createElement("th");
           th.textContent = headerText;
           if (isReportHeader(headerText)) {
@@ -3056,10 +3087,9 @@
       visibleRows.forEach((row, visibleIndex) => {
         const tr = document.createElement("tr");
         const cells = Array.isArray(row) ? row : row.c || [];
-        const columnTotal = tableHeaders.length || table.querySelectorAll("thead th").length;
         const rowNumber = tableRowNumbers[startIndex + visibleIndex];
 
-        for (let columnIndex = 0; columnIndex < columnTotal; columnIndex += 1) {
+        visibleColumnIndexes.forEach((columnIndex) => {
           const td = document.createElement("td");
           const value = cells[columnIndex] || "";
 
@@ -3074,7 +3104,7 @@
           td.textContent = value;
 
           tr.appendChild(td);
-        }
+        });
 
         if (getCurrentViewConfig().showActions) {
           const actionCell = document.createElement("td");
@@ -3194,6 +3224,7 @@
     renderSancionCalificacionOptions();
     fillSelectOptions(sancionFaseInicio, faseOptions);
     fillSelectOptions(sancionSancionSelect, sancionOptions);
+    fillSelectOptions(sancionCriterioConducta, criterioConductaOptions);
     renderTipoOptions();
     renderArticuloOptions();
 
@@ -3216,10 +3247,7 @@
     document.addEventListener("pointerdown", keepOneSancionMultiSelectOpen);
     document.addEventListener("focusin", keepOneSancionMultiSelectOpen);
     sancionConductaInicio?.addEventListener("change", updateSancionFinalScores);
-    sancionCriterioConducta?.addEventListener("input", () => {
-      clampCriterion(sancionCriterioConducta);
-      updateSancionFinalScores();
-    });
+    sancionCriterioConducta?.addEventListener("change", updateSancionFinalScores);
 
     navLinks.forEach((link) => {
       link.addEventListener("click", (event) => {
@@ -3438,7 +3466,7 @@
       updateSancionFinalScores();
       const values = getSancionValues();
       const [expediente, acta, interno, lpu, fechaHecho, descripcion, tipo, articulos, ordenInterna, fechaOrdenInterna, sancion] = values;
-      const isEditing = Boolean(editingSancionRowNumber);
+      const isEditing = Array.isArray(editingSancionOriginalValues);
 
       if (!expediente || !acta || !interno || !lpu || !fechaHecho || !descripcion || !tipo || !ordenInterna || !fechaOrdenInterna || !sancion || (!articulos && !isEditing)) {
         sancionRecordStatus.textContent = "Completa expediente, acta, interno, fecha, descripcion, tipo, orden interna, fecha de orden y sancion. Para registros nuevos tambien selecciona articulos.";
@@ -3452,7 +3480,11 @@
         const response = await fetch(sancionesEndpoint, {
           method: isEditing ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ values, rowNumber: editingSancionRowNumber }),
+          body: JSON.stringify({
+            values,
+            rowNumber: editingSancionRowNumber,
+            originalValues: editingSancionOriginalValues || [],
+          }),
         });
         const data = await response.json();
 
@@ -3462,6 +3494,7 @@
 
         renderApiRows(data);
         editingSancionRowNumber = null;
+        editingSancionOriginalValues = null;
         setSancionModalOpen(false);
       } catch (error) {
         sancionRecordStatus.textContent = error.message;
