@@ -17,6 +17,30 @@ const {
 
 const SPREADSHEET_ID = "1DuK6GHozJGHSUQ7TVDIKODDm5XJnNpq9k9lheHWLvHE";
 const SHEET_RANGE = "consejo";
+const CONSEJO_FALLBACK_HEADERS = [
+  "ID",
+  "FECHA INICIO",
+  "INTERNO",
+  "L.P.U. N°",
+  "SITUACION",
+  "TRAMITE",
+  "C.O-EXPEDIENTE",
+  "CCOO",
+  "OFICIO",
+  "ENVIADO A",
+  "FECHA DE ENVIO",
+  "CONTESTACION O REDIRIGIDO",
+  "USUARIO ENVIADO",
+  "INTERVIENE",
+  "CRIMINOLOGIA",
+  "SOCIALES",
+  "SALUD MENTAL",
+  "ASISTENCIA MEDICA",
+  "SEGURIDAD INTERNA",
+  "TRABAJO",
+  "EDUCACION",
+  "CONCLUSION",
+];
 const CONFIG_TRAMITES_RANGE = "Configuracion!A:A";
 const CONFIG_CONSEJO_RANGE = "Configuracion!C1:F10";
 const CONFIG_CEIP_RANGE = "Configuracion!H1:K10";
@@ -664,7 +688,13 @@ const columnName = (columnNumber) => {
 
 const getConsejoRows = async () => {
   const values = await getSheetValues(SHEET_RANGE);
-  const headers = values[0] || [];
+  const sourceHeaders = values[0] || [];
+  const headers = Array.from(
+    { length: Math.max(sourceHeaders.length, CONSEJO_FALLBACK_HEADERS.length) },
+    (_, index) => String(sourceHeaders[index] || "").trim()
+      || CONSEJO_FALLBACK_HEADERS[index]
+      || `COLUMNA ${index + 1}`
+  );
   const rowPairs = values
     .slice(1)
     .map((row, index) => ({ row, rowNumber: index + 2 }))

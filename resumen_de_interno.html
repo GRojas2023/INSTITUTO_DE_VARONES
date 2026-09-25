@@ -1165,6 +1165,9 @@
         const apiNovedadesEndpoint = window.location.protocol === "file:"
             ? "http://127.0.0.1:8780/api/novedades"
             : "/api/novedades";
+        const apiCalificacionesEndpoint = window.location.protocol === "file:"
+            ? "http://127.0.0.1:8780/api/calificacion"
+            : "/api/calificacion";
         const apiFotoInternoEndpoint = window.location.protocol === "file:"
             ? "http://127.0.0.1:8780/api/fotos/interno"
             : "/api/fotos/interno";
@@ -1203,6 +1206,8 @@
         let sancionesRows = [];
         let novedadesHeaders = [];
         let novedadesRows = [];
+        let calificacionesHeaders = [];
+        let calificacionesRows = [];
         let openTopicByLabel = () => {};
 
         const normalizeText = (value) => String(value || "")
@@ -1592,6 +1597,14 @@
             novedadesRows = data.rows || [];
         };
 
+        const loadCalificaciones = async () => {
+            const response = await fetch(apiCalificacionesEndpoint);
+            if (!response.ok) throw new Error("No se pudo leer la hoja CALIFICACION.");
+            const data = await response.json();
+            calificacionesHeaders = data.headers || [];
+            calificacionesRows = data.rows || [];
+        };
+
         const headerIndexIn = (headers, candidates) => {
             const keys = candidates.map(normalizeKey);
             return headers.findIndex((header) => keys.includes(normalizeKey(header)));
@@ -1622,7 +1635,8 @@
             if (!selectedInterno) return [];
 
             const selectedLpu = normalizeLpu(selectedInterno.lpu);
-            const lpuIndex = headerIndexIn(consejoHeaders, ["L.P.U. N°", "L.P.U. N", "L.P.U.", "LPU"]);
+            const detectedLpuIndex = headerIndexIn(consejoHeaders, ["L.P.U. N°", "L.P.U. N", "L.P.U.", "LPU"]);
+            const lpuIndex = detectedLpuIndex >= 0 ? detectedLpuIndex : 3;
 
             if (lpuIndex < 0 || !selectedLpu) return [];
 
@@ -1661,6 +1675,22 @@
             });
         };
 
+        const findCalificacionesMatches = () => {
+            if (!selectedInterno) return [];
+
+            const selectedLpu = normalizeLpu(selectedInterno.lpu);
+            const selectedName = normalizeText(selectedInterno.nombre);
+            const lpuIndex = headerIndexIn(calificacionesHeaders, ["LPU", "L.P.U.", "L.P.U", "LPU N°", "L.P.U. N°", "LPU N"]);
+            const nameIndex = headerIndexIn(calificacionesHeaders, ["APELLIDO Y NOMBRE", "INTERNO", "NOMBRE"]);
+
+            return calificacionesRows.filter((row) => {
+                const rowLpu = lpuIndex >= 0 ? normalizeLpu(row[lpuIndex]) : "";
+                const rowName = nameIndex >= 0 ? normalizeText(row[nameIndex]) : "";
+                return (selectedLpu && rowLpu === selectedLpu)
+                    || (selectedName && rowName === selectedName);
+            });
+        };
+
         const getTopicSection = (title) => Array.from(document.querySelectorAll("#topic-sections > section")).find((candidate) =>
             normalizeKey(candidate.querySelector("h3")?.textContent || "") === normalizeKey(title)
         );
@@ -1692,6 +1722,10 @@
             setTopicMessage("NOVEDADES", message);
         };
 
+        const setCalificacionesMessage = (message) => {
+            setTopicMessage("HISTORIAL DE CALIFICACIONES", message);
+        };
+
         const clearTopicBody = (title) => {
             const body = getTopicSection(title)?.querySelector(".p-6.space-y-4");
             if (body) body.innerHTML = "";
@@ -1713,11 +1747,16 @@
             clearTopicBody("NOVEDADES");
         };
 
+        const clearCalificacionesTable = () => {
+            clearTopicBody("HISTORIAL DE CALIFICACIONES");
+        };
+
         const clearDynamicTopicTables = () => {
             clearNovedadesTable();
             clearAlojamientoTable();
             clearConsejoTable();
             clearSancionesTable();
+            clearCalificacionesTable();
         };
 
         const getActiveTopicLabel = () => {
@@ -1736,6 +1775,8 @@
                 loadSelectedSanciones();
             } else if (activeTopic === "NOVEDADES") {
                 loadSelectedNovedades();
+            } else if (activeTopic === "CALIFICACIONES") {
+                loadSelectedCalificaciones();
             }
         };
 
@@ -1825,6 +1866,16 @@
             );
         };
 
+        const renderCalificacionesMatches = (matches) => {
+            renderReadOnlyTable(
+                "HISTORIAL DE CALIFICACIONES",
+                calificacionesHeaders,
+                matches,
+                "No se encontraron calificaciones para el interno seleccionado.",
+                "Calificaciones filtradas del interno seleccionado"
+            );
+        };
+
         const loadSelectedAlojamiento = async () => {
             if (!selectedInterno) {
                 setAlojamientoMessage("Seleccione un interno desde el buscador para filtrar la hoja ALOJAMIENTO.");
@@ -1882,6 +1933,21 @@
                 renderNovedadesMatches(findNovedadesMatches());
             } catch (error) {
                 setNovedadesMessage("No se pudo cargar la hoja NOVEDADES. Verifique que el deploy este actualizado y que exista la hoja.");
+            }
+        };
+
+        const loadSelectedCalificaciones = async () => {
+            if (!selectedInterno) {
+                setCalificacionesMessage("Seleccione un interno desde el buscador para filtrar la hoja CALIFICACION.");
+                return;
+            }
+
+            try {
+                setCalificacionesMessage("Cargando calificaciones desde la hoja CALIFICACION...");
+                if (!calificacionesRows.length) await loadCalificaciones();
+                renderCalificacionesMatches(findCalificacionesMatches());
+            } catch (error) {
+                setCalificacionesMessage("No se pudo cargar la hoja CALIFICACION. Verifique que el deploy este actualizado.");
             }
         };
 
@@ -2091,7 +2157,6 @@
                 { label: "ALOJAMIENTO", sourceTitle: "HISTORIAL DE ALOJAMIENTO" },
                 { label: "TRAMITES INTERDISCIPLINARIOS", sourceTitle: "SITUACIÓN LEGAL" },
                 { label: "SANCIONES", sourceTitle: "HISTORIAL DE SANCIONES" },
-                { label: "HISTORIAL DE ATENCIONES", sourceTitle: "HISTORIAL DE ATENCIONES" },
                 { label: "CALIFICACIONES", sourceTitle: "HISTORIAL DE CALIFICACIONES" },
             ];
 
@@ -2131,6 +2196,8 @@
                     loadSelectedSanciones();
                 } else if (label === "NOVEDADES") {
                     loadSelectedNovedades();
+                } else if (label === "CALIFICACIONES") {
+                    loadSelectedCalificaciones();
                 }
             };
 

@@ -30,6 +30,30 @@ const HOST = "127.0.0.1";
 const ROOT = __dirname;
 const SPREADSHEET_ID = "1DuK6GHozJGHSUQ7TVDIKODDm5XJnNpq9k9lheHWLvHE";
 const SHEET_RANGE = "consejo";
+const CONSEJO_FALLBACK_HEADERS = [
+  "ID",
+  "FECHA INICIO",
+  "INTERNO",
+  "L.P.U. N°",
+  "SITUACION",
+  "TRAMITE",
+  "C.O-EXPEDIENTE",
+  "CCOO",
+  "OFICIO",
+  "ENVIADO A",
+  "FECHA DE ENVIO",
+  "CONTESTACION O REDIRIGIDO",
+  "USUARIO ENVIADO",
+  "INTERVIENE",
+  "CRIMINOLOGIA",
+  "SOCIALES",
+  "SALUD MENTAL",
+  "ASISTENCIA MEDICA",
+  "SEGURIDAD INTERNA",
+  "TRABAJO",
+  "EDUCACION",
+  "CONCLUSION",
+];
 const ARCHIVO_SHEET = "archivo";
 const ARCHIVO_RANGE = "'archivo'!A:C";
 const PARTE_DIARIO_ACTUAL_RANGE = "parte_diario_actual";
@@ -177,7 +201,13 @@ const getConsejoRows = async (forceRefresh = false) => {
 
   const data = await response.json();
   const values = data.values || [];
-  const headers = values[0] || [];
+  const sourceHeaders = values[0] || [];
+  const headers = Array.from(
+    { length: Math.max(sourceHeaders.length, CONSEJO_FALLBACK_HEADERS.length) },
+    (_, index) => String(sourceHeaders[index] || "").trim()
+      || CONSEJO_FALLBACK_HEADERS[index]
+      || `COLUMNA ${index + 1}`
+  );
   const rowPairs = values.slice(1)
     .map((row, index) => ({ row, rowNumber: index + 2 }))
     .filter(({ row }) => row.some((cell) => String(cell || "").trim() !== ""));
