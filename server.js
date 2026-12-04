@@ -108,6 +108,7 @@ const ALOJAMIENTO_OPTIONS = [
 ];
 
 let tokenCache = null;
+let tokenPromise = null;
 let sheetCache = null;
 let sancionesCache = null;
 let tramitesCache = null;
@@ -141,46 +142,66 @@ const getAccessToken = async () => {
     return tokenCache.token;
   }
 
-  const credentials = JSON.parse(await fs.readFile(CREDENTIALS_PATH, "utf8"));
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = base64Url(JSON.stringify({
-    iss: credentials.client_email,
-    scope: "https://www.googleapis.com/auth/spreadsheets",
-    aud: credentials.token_uri,
-    exp: now + 3600,
-    iat: now,
-  }));
-  const unsignedJwt = `${header}.${claim}`;
-  const signature = crypto
-    .createSign("RSA-SHA256")
-    .update(unsignedJwt)
-    .sign(credentials.private_key, "base64")
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  const jwt = `${unsignedJwt}.${signature}`;
-
-  const response = await fetch(credentials.token_uri, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: jwt,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Google auth error: ${response.status}`);
+  if (tokenPromise) {
+    return tokenPromise;
   }
 
-  const data = await response.json();
-  tokenCache = {
-    token: data.access_token,
-    expiresAt: Date.now() + (data.expires_in * 1000),
-  };
+  const promise = (async () => {
+    const credentials = JSON.parse(await fs.readFile(CREDENTIALS_PATH, "utf8"));
+    const now = Math.floor(Date.now() / 1000);
+    const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claim = base64Url(JSON.stringify({
+      iss: credentials.client_email,
+      scope: "https://www.googleapis.com/auth/spreadsheets",
+      aud: credentials.token_uri,
+      exp: now + 3600,
+      iat: now,
+    }));
+    const unsignedJwt = `${header}.${claim}`;
+    const signature = crypto
+      .createSign("RSA-SHA256")
+      .update(unsignedJwt)
+      .sign(credentials.private_key, "base64")
+      .replace(/=/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+    const jwt = `${unsignedJwt}.${signature}`;
 
-  return tokenCache.token;
+    const response = await fetch(credentials.token_uri, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: jwt,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Google auth error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const expiresInSeconds = Number(data.expires_in);
+    const ttlMs = Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+      ? expiresInSeconds * 1000
+      : 3600 * 1000;
+
+    tokenCache = {
+      token: data.access_token,
+      expiresAt: Date.now() + ttlMs,
+    };
+
+    return tokenCache.token;
+  })();
+
+  tokenPromise = promise;
+  try {
+    return await promise;
+  } finally {
+    if (tokenPromise === promise) {
+      tokenPromise = null;
+    }
+  }
 };
 
 const getConsejoRows = async (forceRefresh = false) => {
@@ -627,28 +648,52 @@ const renderSancionActaHtml = async ({ values = [] } = {}) => {
   }
 };
 
-const ensureSheetExists = async (sheetTitle) => {
-  const token = await getAccessToken();
-  const batchUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`);
-  const response = await fetch(batchUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      requests: [{
-        addSheet: {
-          properties: { title: sheetTitle },
-        },
-      }],
-    }),
-  });
+const knownSheetTitles = new Set();
+const ensureSheetPromises = new Map();
 
-  if (!response.ok) {
-    const text = await response.text();
-    if (!text.toLowerCase().includes("already exists")) {
-      throw new Error(`Google Sheets add sheet error: ${response.status} ${text}`);
+const ensureSheetExists = async (sheetTitle) => {
+  if (knownSheetTitles.has(sheetTitle)) {
+    return;
+  }
+
+  if (ensureSheetPromises.has(sheetTitle)) {
+    return ensureSheetPromises.get(sheetTitle);
+  }
+
+  const promise = (async () => {
+    const token = await getAccessToken();
+    const batchUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`);
+    const response = await fetch(batchUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [{
+          addSheet: {
+            properties: { title: sheetTitle },
+          },
+        }],
+      }),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      if (!text.toLowerCase().includes("already exists")) {
+        throw new Error(`Google Sheets add sheet error: ${response.status} ${text}`);
+      }
+    }
+
+    knownSheetTitles.add(sheetTitle);
+  })();
+
+  ensureSheetPromises.set(sheetTitle, promise);
+  try {
+    await promise;
+  } finally {
+    if (ensureSheetPromises.get(sheetTitle) === promise) {
+      ensureSheetPromises.delete(sheetTitle);
     }
   }
 };
@@ -672,6 +717,30 @@ const getSheetValues = async (range) => {
 
   const data = await response.json();
   return data.values || [];
+};
+
+const getBatchSheetValues = async (ranges) => {
+  if (!Array.isArray(ranges) || !ranges.length) {
+    return [];
+  }
+
+  const token = await getAccessToken();
+  const url = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchGet`);
+  for (const range of ranges) {
+    url.searchParams.append("ranges", range);
+  }
+
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Google Sheets batchGet error: ${response.status} ${text}`);
+  }
+
+  const data = await response.json();
+  return ranges.map((_, index) => data.valueRanges?.[index]?.values || []);
 };
 
 const quotedSheetRange = (sheetTitle, columns = "A:Z") => `'${String(sheetTitle).replace(/'/g, "''")}'!${columns}`;
@@ -1545,14 +1614,7 @@ const appendArchivoHtml = async ({ html, title } = {}) => {
 
 const SECTION_MARKER = "__SECTION__";
 
-const getParteDiarioActual = async (forceRefresh = false) => {
-  await ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE);
-
-  if (!forceRefresh && parteDiarioActualCache && parteDiarioActualCache.expiresAt > Date.now()) {
-    return parteDiarioActualCache.data;
-  }
-
-  const values = await getSheetValues(PARTE_DIARIO_ACTUAL_RANGE);
+const parseParteDiarioActualValues = (values) => {
   if (!values.length) {
     return { sections: {}, savedAt: null };
   }
@@ -1580,7 +1642,22 @@ const getParteDiarioActual = async (forceRefresh = false) => {
   const savedAt = sections._meta?.[0]?.[0] || null;
   delete sections._meta;
 
-  const data = { sections, savedAt };
+  return { sections, savedAt };
+};
+
+const getParteDiarioActual = async (forceRefresh = false) => {
+  await ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE);
+
+  if (!forceRefresh && parteDiarioActualCache && parteDiarioActualCache.expiresAt > Date.now()) {
+    return parteDiarioActualCache.data;
+  }
+
+  const values = await getSheetValues(PARTE_DIARIO_ACTUAL_RANGE);
+  if (!values.length) {
+    return { sections: {}, savedAt: null };
+  }
+
+  const data = parseParteDiarioActualValues(values);
 
   parteDiarioActualCache = {
     data,
@@ -1738,9 +1815,14 @@ const parseServiceText = (value) => String(value || "")
   });
 
 const getPartePersonalServicioArchivo = async () => {
-  const [serviceValues, staffValues] = await Promise.all([
-    getArchivedSheetValues(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
-    getArchivedSheetValues(PARTE_PERSONAL_SHEET, "A:G"),
+  await Promise.all([
+    ensureSheetExists(PARTE_PERSONAL_SERVICIO_SHEET),
+    ensureSheetExists(PARTE_PERSONAL_SHEET),
+  ]);
+
+  const [serviceValues, staffValues] = await getBatchSheetValues([
+    quotedSheetRange(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
+    quotedSheetRange(PARTE_PERSONAL_SHEET, "A:G"),
   ]);
 
   const staffByTimestamp = new Map();
@@ -1768,20 +1850,52 @@ const getPartePersonalServicioArchivo = async () => {
 };
 
 const getParteDiarioArchivado = async () => {
-  const current = await getParteDiarioActual();
-  const [
-    serviceValues,
-    staffValues,
-    inmateValues,
-    housingValues,
-    observationValues,
-  ] = await Promise.all([
-    getArchivedSheetValues(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
-    getArchivedSheetValues(PARTE_PERSONAL_SHEET, "A:G"),
-    getArchivedSheetValues(PARTE_NOVEDADES_SHEET, "A:H"),
-    getArchivedSheetValues(PARTE_ALOJAMIENTO_SHEET, "A:G"),
-    getArchivedSheetValues(PARTE_OBSERVACIONES_SHEET, "A:B"),
-  ]);
+  const hasCachedCurrent = Boolean(parteDiarioActualCache && parteDiarioActualCache.expiresAt > Date.now());
+  const ensureTasks = [
+    ensureSheetExists(PARTE_PERSONAL_SERVICIO_SHEET),
+    ensureSheetExists(PARTE_PERSONAL_SHEET),
+    ensureSheetExists(PARTE_NOVEDADES_SHEET),
+    ensureSheetExists(PARTE_ALOJAMIENTO_SHEET),
+    ensureSheetExists(PARTE_OBSERVACIONES_SHEET),
+  ];
+  if (!hasCachedCurrent) {
+    ensureTasks.unshift(ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE));
+  }
+  await Promise.all(ensureTasks);
+
+  const archiveRanges = [
+    quotedSheetRange(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
+    quotedSheetRange(PARTE_PERSONAL_SHEET, "A:G"),
+    quotedSheetRange(PARTE_NOVEDADES_SHEET, "A:H"),
+    quotedSheetRange(PARTE_ALOJAMIENTO_SHEET, "A:G"),
+    quotedSheetRange(PARTE_OBSERVACIONES_SHEET, "A:B"),
+  ];
+
+  let current;
+  let serviceValues;
+  let staffValues;
+  let inmateValues;
+  let housingValues;
+  let observationValues;
+
+  if (hasCachedCurrent) {
+    current = parteDiarioActualCache.data;
+    [serviceValues, staffValues, inmateValues, housingValues, observationValues] =
+      await getBatchSheetValues(archiveRanges);
+  } else {
+    const [actualValues, ...archived] = await getBatchSheetValues([
+      PARTE_DIARIO_ACTUAL_RANGE,
+      ...archiveRanges,
+    ]);
+    current = parseParteDiarioActualValues(actualValues);
+    if (actualValues.length) {
+      parteDiarioActualCache = {
+        data: current,
+        expiresAt: Date.now() + SHEET_CACHE_MS,
+      };
+    }
+    [serviceValues, staffValues, inmateValues, housingValues, observationValues] = archived;
+  }
 
   const latestService = getLatestTimestampRows(serviceValues);
   const latestStaff = getLatestTimestampRows(staffValues);

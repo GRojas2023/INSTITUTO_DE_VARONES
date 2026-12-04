@@ -94,6 +94,67 @@ const base64Url = (value) =>
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
 
+const TOKEN_REFRESH_MARGIN_MS = 60 * 1000;
+const SHORT_CACHE_TTL_MS = 60 * 1000;
+let tokenCache = null;
+let tokenPromise = null;
+const knownSheetTitles = new Set();
+const ensureSheetPromises = new Map();
+const readCache = new Map();
+const readCachePromises = new Map();
+
+const clearAccessTokenCache = () => {
+  tokenCache = null;
+  tokenPromise = null;
+};
+
+const clearSheetsCaches = () => {
+  knownSheetTitles.clear();
+  ensureSheetPromises.clear();
+  readCache.clear();
+  readCachePromises.clear();
+};
+
+const getCachedRead = async (
+  key,
+  loader,
+  { forceRefresh = false, ttlMs = SHORT_CACHE_TTL_MS } = {}
+) => {
+  if (!forceRefresh) {
+    const cached = readCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    const inflight = readCachePromises.get(key);
+    if (inflight) {
+      return inflight;
+    }
+  }
+
+  const promise = Promise.resolve()
+    .then(loader)
+    .then((data) => {
+      readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+      return data;
+    });
+
+  readCachePromises.set(key, promise);
+  try {
+    return await promise;
+  } finally {
+    if (readCachePromises.get(key) === promise) {
+      readCachePromises.delete(key);
+    }
+  }
+};
+
+const invalidateReadCache = (...keys) => {
+  for (const key of keys) {
+    readCache.delete(key);
+    readCachePromises.delete(key);
+  }
+};
+
 const getAccessToken = async () => {
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
   const privateKey = (process.env.GOOGLE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
@@ -103,42 +164,79 @@ const getAccessToken = async () => {
     throw new Error("Faltan las variables de entorno GOOGLE_CLIENT_EMAIL y/o GOOGLE_PRIVATE_KEY.");
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = base64Url(
-    JSON.stringify({
-      iss: clientEmail,
-      scope: "https://www.googleapis.com/auth/spreadsheets",
-      aud: tokenUri,
-      exp: now + 3600,
-      iat: now,
-    })
-  );
-  const unsignedJwt = `${header}.${claim}`;
-  const signature = crypto
-    .createSign("RSA-SHA256")
-    .update(unsignedJwt)
-    .sign(privateKey, "base64")
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  const jwt = `${unsignedJwt}.${signature}`;
-
-  const response = await fetch(tokenUri, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: jwt,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Google auth error: ${response.status}`);
+  const cacheKey = `${clientEmail}|${tokenUri}`;
+  if (
+    tokenCache &&
+    tokenCache.cacheKey === cacheKey &&
+    tokenCache.expiresAt > Date.now() + TOKEN_REFRESH_MARGIN_MS
+  ) {
+    return tokenCache.token;
   }
 
-  const data = await response.json();
-  return data.access_token;
+  if (tokenPromise && tokenPromise.cacheKey === cacheKey) {
+    return tokenPromise.promise;
+  }
+
+  const promise = (async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+    const claim = base64Url(
+      JSON.stringify({
+        iss: clientEmail,
+        scope: "https://www.googleapis.com/auth/spreadsheets",
+        aud: tokenUri,
+        exp: now + 3600,
+        iat: now,
+      })
+    );
+    const unsignedJwt = `${header}.${claim}`;
+    const signature = crypto
+      .createSign("RSA-SHA256")
+      .update(unsignedJwt)
+      .sign(privateKey, "base64")
+      .replace(/=/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+    const jwt = `${unsignedJwt}.${signature}`;
+
+    const response = await fetch(tokenUri, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: jwt,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Google auth error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const expiresInSeconds = Number(data.expires_in);
+    const ttlMs =
+      Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+        ? expiresInSeconds * 1000
+        : 3600 * 1000;
+
+    tokenCache = {
+      token: data.access_token,
+      expiresAt: Date.now() + ttlMs,
+      cacheKey,
+    };
+    return tokenCache.token;
+  })();
+
+  const currentRequest = { cacheKey, promise };
+  tokenPromise = currentRequest;
+
+  try {
+    return await promise;
+  } finally {
+    if (tokenPromise === currentRequest) {
+      tokenPromise = null;
+    }
+  }
 };
 
 const getSheetValues = async (range) => {
@@ -157,6 +255,32 @@ const getSheetValues = async (range) => {
 
   const data = await response.json();
   return data.values || [];
+};
+
+const getBatchSheetValues = async (ranges) => {
+  if (!Array.isArray(ranges) || !ranges.length) {
+    return [];
+  }
+
+  const token = await getAccessToken();
+  const url = new URL(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchGet`
+  );
+  for (const range of ranges) {
+    url.searchParams.append("ranges", range);
+  }
+
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Google Sheets batchGet error: ${response.status} ${text}`);
+  }
+
+  const data = await response.json();
+  return ranges.map((_, index) => data.valueRanges?.[index]?.values || []);
 };
 
 const rowsFromSheetValues = (values) => {
@@ -612,27 +736,48 @@ const removeRowsAlreadyArchived = async (sheetTitle, rows, columns = "A:Z") => {
 };
 
 const ensureSheetExists = async (sheetTitle) => {
-  const token = await getAccessToken();
-  const batchUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`);
-  const response = await fetch(batchUrl, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      requests: [{
-        addSheet: {
-          properties: { title: sheetTitle },
-        },
-      }],
-    }),
-  });
+  if (knownSheetTitles.has(sheetTitle)) {
+    return;
+  }
 
-  if (!response.ok) {
-    const text = await response.text();
-    if (!text.toLowerCase().includes("already exists")) {
-      throw new Error(`Google Sheets add sheet error: ${response.status} ${text}`);
+  if (ensureSheetPromises.has(sheetTitle)) {
+    return ensureSheetPromises.get(sheetTitle);
+  }
+
+  const promise = (async () => {
+    const token = await getAccessToken();
+    const batchUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`);
+    const response = await fetch(batchUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [{
+          addSheet: {
+            properties: { title: sheetTitle },
+          },
+        }],
+      }),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      if (!text.toLowerCase().includes("already exists")) {
+        throw new Error(`Google Sheets add sheet error: ${response.status} ${text}`);
+      }
+    }
+
+    knownSheetTitles.add(sheetTitle);
+  })();
+
+  ensureSheetPromises.set(sheetTitle, promise);
+  try {
+    await promise;
+  } finally {
+    if (ensureSheetPromises.get(sheetTitle) === promise) {
+      ensureSheetPromises.delete(sheetTitle);
     }
   }
 };
@@ -652,6 +797,11 @@ const getSheetIdByTitle = async (sheetTitle) => {
   }
 
   const data = await response.json();
+  for (const item of data.sheets || []) {
+    if (item.properties?.title) {
+      knownSheetTitles.add(item.properties.title);
+    }
+  }
   const sheet = (data.sheets || []).find((item) => item.properties?.title === sheetTitle);
   if (!sheet) {
     throw new Error(`No se encontro la hoja ${sheetTitle}.`);
@@ -852,15 +1002,20 @@ const deleteConsejoRow = async (rowNumber) => {
 
 // ── Internos ──
 
-const getInternosRows = async (_forceRefresh = false) => {
-  const values = await getSheetValues(INTERNOS_RANGE);
-  const headers = values[0] || [];
-  const rows = values
-    .slice(1)
-    .filter((row) => row.some((cell) => String(cell || "").trim() !== ""));
+const getInternosRows = async (forceRefresh = false) =>
+  getCachedRead(
+    "internos",
+    async () => {
+      const values = await getSheetValues(INTERNOS_RANGE);
+      const headers = values[0] || [];
+      const rows = values
+        .slice(1)
+        .filter((row) => row.some((cell) => String(cell || "").trim() !== ""));
 
-  return { headers, rows, cachedAt: new Date().toISOString() };
-};
+      return { headers, rows, cachedAt: new Date().toISOString() };
+    },
+    { forceRefresh }
+  );
 
 const appendInterno = async (interno = {}) => {
   const idJudiciales = String(interno.idJudiciales ?? interno.ID_JUDICIALES ?? "").trim();
@@ -902,7 +1057,8 @@ const appendInterno = async (interno = {}) => {
   });
 
   await appendSheetRows(INTERNOS_RANGE, [rowValues]);
-  return getInternosRows();
+  invalidateReadCache("internos");
+  return getInternosRows(true);
 };
 
 const uniqueSortedValues = (values) => [...new Set(values
@@ -910,23 +1066,28 @@ const uniqueSortedValues = (values) => [...new Set(values
   .filter(Boolean))]
   .sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 
-const getPersonalComplejoOptions = async () => {
-  const values = await getSheetValues(PERSONAL_COMPLEJO_RANGE);
-  const rows = values.filter((row) => row.some((cell) => String(cell || "").trim() !== ""));
-  const personal = rows
-    .map((row) => ({
-      cred: String(row[0] || "").trim(),
-      agente: String(row[1] || "").trim(),
-    }))
-    .filter((row) => row.cred || row.agente);
+const getPersonalComplejoOptions = async (forceRefresh = false) =>
+  getCachedRead(
+    "personalComplejo",
+    async () => {
+      const values = await getSheetValues(PERSONAL_COMPLEJO_RANGE);
+      const rows = values.filter((row) => row.some((cell) => String(cell || "").trim() !== ""));
+      const personal = rows
+        .map((row) => ({
+          cred: String(row[0] || "").trim(),
+          agente: String(row[1] || "").trim(),
+        }))
+        .filter((row) => row.cred || row.agente);
 
-  return {
-    agentes: uniqueSortedValues(personal.map((row) => row.agente)),
-    funciones: uniqueSortedValues(rows.map((row) => row[2])),
-    personal,
-    cachedAt: new Date().toISOString(),
-  };
-};
+      return {
+        agentes: uniqueSortedValues(personal.map((row) => row.agente)),
+        funciones: uniqueSortedValues(rows.map((row) => row[2])),
+        personal,
+        cachedAt: new Date().toISOString(),
+      };
+    },
+    { forceRefresh }
+  );
 
 const getAlojamientoRows = async () => {
   const values = await getSheetValues(ALOJAMIENTO_RANGE);
@@ -1144,36 +1305,51 @@ const deleteSancionRow = async (rowNumber) => {
   return getSancionesRows();
 };
 
-const getSancionesArticleOptions = async () => {
-  const values = await getSheetValues(CONFIG_SANCIONES_ARTICULOS_RANGE);
-  const normalizeOptions = (columnIndex) => [...new Set(values
-    .map((row) => String(row[columnIndex] || "").trim())
-    .filter(Boolean))];
+const getSancionesArticleOptions = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:sancionesArticulos",
+    async () => {
+      const values = await getSheetValues(CONFIG_SANCIONES_ARTICULOS_RANGE);
+      const normalizeOptions = (columnIndex) => [...new Set(values
+        .map((row) => String(row[columnIndex] || "").trim())
+        .filter(Boolean))];
 
-  return {
-    leve: normalizeOptions(0),
-    media: normalizeOptions(1),
-    grave: normalizeOptions(2),
-    cachedAt: new Date().toISOString(),
-  };
-};
+      return {
+        leve: normalizeOptions(0),
+        media: normalizeOptions(1),
+        grave: normalizeOptions(2),
+        cachedAt: new Date().toISOString(),
+      };
+    },
+    { forceRefresh }
+  );
 
-const getSancionesCalificacionOptions = async () => {
-  const values = await getSheetValues(CONFIG_SANCIONES_CALIFICACIONES_RANGE);
-  const calificaciones = [...new Set(values
-    .map((row) => String(row[0] || "").trim())
-    .filter(Boolean))];
+const getSancionesCalificacionOptions = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:sancionesCalificaciones",
+    async () => {
+      const values = await getSheetValues(CONFIG_SANCIONES_CALIFICACIONES_RANGE);
+      const calificaciones = [...new Set(values
+        .map((row) => String(row[0] || "").trim())
+        .filter(Boolean))];
 
-  return {
-    calificaciones,
-    cachedAt: new Date().toISOString(),
-  };
-};
+      return {
+        calificaciones,
+        cachedAt: new Date().toISOString(),
+      };
+    },
+    { forceRefresh }
+  );
 
-const getSancionConfigD3 = async () => {
-  const values = await getSheetValues("Configuracion!D3:D3");
-  return String(values[0]?.[0] || "").trim();
-};
+const getSancionConfigD3 = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:sancionD3",
+    async () => {
+      const values = await getSheetValues("Configuracion!D3:D3");
+      return String(values[0]?.[0] || "").trim();
+    },
+    { forceRefresh }
+  );
 
 const findInternoByLpu = async (lpu) => {
   const requestedLpu = normalizeKey(lpu);
@@ -1212,14 +1388,19 @@ const findInternoByLpu = async (lpu) => {
 
 // ── Tramites ──
 
-const getTramites = async () => {
-  const values = await getSheetValues(CONFIG_TRAMITES_RANGE);
-  const tramites = values
-    .map((row) => String(row[0] || "").trim())
-    .filter(Boolean);
+const getTramites = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:tramites",
+    async () => {
+      const values = await getSheetValues(CONFIG_TRAMITES_RANGE);
+      const tramites = values
+        .map((row) => String(row[0] || "").trim())
+        .filter(Boolean);
 
-  return { tramites, cachedAt: new Date().toISOString() };
-};
+      return { tramites, cachedAt: new Date().toISOString() };
+    },
+    { forceRefresh }
+  );
 
 const appendTramite = async (tramite) => {
   const nextTramite = String(tramite || "").trim();
@@ -1258,7 +1439,8 @@ const appendTramite = async (tramite) => {
     throw new Error(`Google Sheets append error: ${response.status} ${text}`);
   }
 
-  return getTramites();
+  invalidateReadCache("config:tramites");
+  return getTramites(true);
 };
 
 const getArchivoRows = async () => {
@@ -1373,19 +1555,25 @@ const updateTramites = async (tramites) => {
     }
   }
 
-  return getTramites();
+  invalidateReadCache("config:tramites");
+  return getTramites(true);
 };
 
 // ── Config Consejo Correccional ──
 
-const getConfigConsejoCorreccional = async () => {
-  const values = await getSheetValues(CONFIG_CONSEJO_RANGE);
-  const rows = Array.from({ length: 10 }, (_, rowIndex) =>
-    Array.from({ length: 4 }, (_, columnIndex) => String(values[rowIndex]?.[columnIndex] || ""))
-  );
+const getConfigConsejoCorreccional = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:consejo",
+    async () => {
+      const values = await getSheetValues(CONFIG_CONSEJO_RANGE);
+      const rows = Array.from({ length: 10 }, (_, rowIndex) =>
+        Array.from({ length: 4 }, (_, columnIndex) => String(values[rowIndex]?.[columnIndex] || ""))
+      );
 
-  return { range: CONFIG_CONSEJO_RANGE, rows, cachedAt: new Date().toISOString() };
-};
+      return { range: CONFIG_CONSEJO_RANGE, rows, cachedAt: new Date().toISOString() };
+    },
+    { forceRefresh }
+  );
 
 const updateConfigConsejoCorreccional = async (rows) => {
   if (!Array.isArray(rows)) {
@@ -1417,19 +1605,25 @@ const updateConfigConsejoCorreccional = async (rows) => {
     throw new Error(`Google Sheets config update error: ${response.status} ${text}`);
   }
 
-  return getConfigConsejoCorreccional();
+  invalidateReadCache("config:consejo", "config:sancionD3");
+  return getConfigConsejoCorreccional(true);
 };
 
 // ── Config Centro Evaluacion Procesados ──
 
-const getConfigCentroEvaluacionProcesados = async () => {
-  const values = await getSheetValues(CONFIG_CEIP_RANGE);
-  const rows = Array.from({ length: 10 }, (_, rowIndex) =>
-    Array.from({ length: 4 }, (_, columnIndex) => String(values[rowIndex]?.[columnIndex] || ""))
-  );
+const getConfigCentroEvaluacionProcesados = async (forceRefresh = false) =>
+  getCachedRead(
+    "config:ceip",
+    async () => {
+      const values = await getSheetValues(CONFIG_CEIP_RANGE);
+      const rows = Array.from({ length: 10 }, (_, rowIndex) =>
+        Array.from({ length: 4 }, (_, columnIndex) => String(values[rowIndex]?.[columnIndex] || ""))
+      );
 
-  return { range: CONFIG_CEIP_RANGE, rows, cachedAt: new Date().toISOString() };
-};
+      return { range: CONFIG_CEIP_RANGE, rows, cachedAt: new Date().toISOString() };
+    },
+    { forceRefresh }
+  );
 
 const updateConfigCentroEvaluacionProcesados = async (rows) => {
   if (!Array.isArray(rows)) {
@@ -1461,16 +1655,14 @@ const updateConfigCentroEvaluacionProcesados = async (rows) => {
     throw new Error(`Google Sheets config update error: ${response.status} ${text}`);
   }
 
-  return getConfigCentroEvaluacionProcesados();
+  invalidateReadCache("config:ceip");
+  return getConfigCentroEvaluacionProcesados(true);
 };
 // ── Parte Diario Actual ──
 
 const SECTION_MARKER = "__SECTION__";
 
-const getParteDiarioActual = async () => {
-  await ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE);
-
-  const values = await getSheetValues(PARTE_DIARIO_ACTUAL_RANGE);
+const parseParteDiarioActualValues = (values) => {
   if (!values.length) {
     return { sections: {}, savedAt: null };
   }
@@ -1499,6 +1691,13 @@ const getParteDiarioActual = async () => {
   delete sections._meta;
 
   return { sections, savedAt };
+};
+
+const getParteDiarioActual = async () => {
+  await ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE);
+
+  const values = await getSheetValues(PARTE_DIARIO_ACTUAL_RANGE);
+  return parseParteDiarioActualValues(values);
 };
 
 const saveParteDiarioActual = async (sections) => {
@@ -1652,9 +1851,14 @@ const parseServiceText = (value) => String(value || "")
   });
 
 const getPartePersonalServicioArchivo = async () => {
-  const [serviceValues, staffValues] = await Promise.all([
-    getArchivedSheetValues(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
-    getArchivedSheetValues(PARTE_PERSONAL_SHEET, "A:G"),
+  await Promise.all([
+    ensureSheetExists(PARTE_PERSONAL_SERVICIO_SHEET),
+    ensureSheetExists(PARTE_PERSONAL_SHEET),
+  ]);
+
+  const [serviceValues, staffValues] = await getBatchSheetValues([
+    quotedSheetRange(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
+    quotedSheetRange(PARTE_PERSONAL_SHEET, "A:G"),
   ]);
 
   const staffByTimestamp = new Map();
@@ -1682,20 +1886,31 @@ const getPartePersonalServicioArchivo = async () => {
 };
 
 const getParteDiarioArchivado = async () => {
-  const current = await getParteDiarioActual();
+  await Promise.all([
+    ensureSheetExists(PARTE_DIARIO_ACTUAL_RANGE),
+    ensureSheetExists(PARTE_PERSONAL_SERVICIO_SHEET),
+    ensureSheetExists(PARTE_PERSONAL_SHEET),
+    ensureSheetExists(PARTE_NOVEDADES_SHEET),
+    ensureSheetExists(PARTE_ALOJAMIENTO_SHEET),
+    ensureSheetExists(PARTE_OBSERVACIONES_SHEET),
+  ]);
+
   const [
+    actualValues,
     serviceValues,
     staffValues,
     inmateValues,
     housingValues,
     observationValues,
-  ] = await Promise.all([
-    getArchivedSheetValues(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
-    getArchivedSheetValues(PARTE_PERSONAL_SHEET, "A:G"),
-    getArchivedSheetValues(PARTE_NOVEDADES_SHEET, "A:H"),
-    getArchivedSheetValues(PARTE_ALOJAMIENTO_SHEET, "A:G"),
-    getArchivedSheetValues(PARTE_OBSERVACIONES_SHEET, "A:B"),
+  ] = await getBatchSheetValues([
+    PARTE_DIARIO_ACTUAL_RANGE,
+    quotedSheetRange(PARTE_PERSONAL_SERVICIO_SHEET, "A:B"),
+    quotedSheetRange(PARTE_PERSONAL_SHEET, "A:G"),
+    quotedSheetRange(PARTE_NOVEDADES_SHEET, "A:H"),
+    quotedSheetRange(PARTE_ALOJAMIENTO_SHEET, "A:G"),
+    quotedSheetRange(PARTE_OBSERVACIONES_SHEET, "A:B"),
   ]);
+  const current = parseParteDiarioActualValues(actualValues);
 
   const latestService = getLatestTimestampRows(serviceValues);
   const latestStaff = getLatestTimestampRows(staffValues);
@@ -1724,7 +1939,13 @@ const getParteDiarioArchivado = async () => {
   };
 };
 
+
 module.exports = {
+  getAccessToken,
+  clearAccessTokenCache,
+  clearSheetsCaches,
+  getSheetValues,
+  getBatchSheetValues,
   getConsejoRows,
   getInternosRows,
   appendInterno,
