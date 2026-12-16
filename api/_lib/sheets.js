@@ -14,6 +14,7 @@ const {
   CALIFICACION_SHEET_TITLE,
   buildCalificacionRow,
 } = require("./calificaciones-layout");
+const { createInstruccionStore } = require("./instruccion");
 
 const SPREADSHEET_ID = "1DuK6GHozJGHSUQ7TVDIKODDm5XJnNpq9k9lheHWLvHE";
 const SHEET_RANGE = "consejo";
@@ -1940,6 +1941,13 @@ const getParteDiarioArchivado = async () => {
 };
 
 
+// ── Instruccion (hoja INSTRUCCION) ──
+const instruccionStore = createInstruccionStore({ getAccessToken, spreadsheetId: SPREADSHEET_ID });
+const getInstruccionRows = () => instruccionStore.getRows();
+const insertInstruccionRow = (values) => instruccionStore.insertRow(values);
+const updateInstruccionRow = (rowNumber, values) => instruccionStore.updateRow(rowNumber, values);
+const deleteInstruccionRow = (rowNumber) => instruccionStore.deleteRow(rowNumber);
+
 module.exports = {
   getAccessToken,
   clearAccessTokenCache,
@@ -1953,6 +1961,10 @@ module.exports = {
   updateConsejoRow,
   deleteConsejoRow,
   getPersonalComplejoOptions,
+  getInstruccionRows,
+  insertInstruccionRow,
+  updateInstruccionRow,
+  deleteInstruccionRow,
   getAlojamientoRows,
   getNovedadesRows,
   getCalificacionRows,
