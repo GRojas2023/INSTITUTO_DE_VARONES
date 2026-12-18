@@ -1,5 +1,6 @@
 const {
   getInstruccionRows,
+  getInstruccionConfigOptions,
   insertInstruccionRow,
   updateInstruccionRow,
   deleteInstruccionRow,
@@ -16,6 +17,10 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
+      const url = new URL(req.url || "/", "http://localhost");
+      if (url.searchParams.get("config") === "1") {
+        return res.status(200).json(await getInstruccionConfigOptions());
+      }
       return res.status(200).json(await getInstruccionRows());
     }
 

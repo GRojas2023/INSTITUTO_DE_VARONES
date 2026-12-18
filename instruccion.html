@@ -1213,6 +1213,98 @@
     .form-field textarea.compact {
       min-height: 72px;
     }
+
+    .falta-picker {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .falta-picker input {
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .falta-picker .button {
+      height: 40px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #falta-modal {
+      z-index: 60;
+    }
+
+    #falta-modal .modal {
+      width: min(980px, 100%);
+      max-height: min(760px, calc(100vh - 48px));
+    }
+
+    .falta-search {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fbfdff;
+      color: var(--text);
+      font: inherit;
+    }
+
+    .falta-groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .falta-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .falta-group {
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: #f9fbff;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .falta-group h3 {
+      margin: 0 0 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line-soft);
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .falta-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 4px;
+    }
+
+    .falta-option:hover {
+      background: #e9f2fc;
+    }
+
+    .falta-option input {
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -1408,15 +1500,36 @@
     </form>
   </div>
 
+  <div class="modal-backdrop" id="falta-modal" aria-hidden="true">
+    <section class="modal" aria-label="Seleccionar faltas">
+      <div class="modal-header">
+        <h2 class="modal-title">Seleccionar faltas</h2>
+        <button class="modal-close" id="close-falta-modal" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <input class="falta-search" id="falta-search" type="search" placeholder="Filtrar faltas..." autocomplete="off">
+        <div class="falta-groups" id="falta-groups"></div>
+      </div>
+      <div class="modal-footer">
+        <span class="form-status" id="falta-selected-count">0 seleccionadas</span>
+        <div class="header-buttons">
+          <button class="button" id="clear-falta-modal" type="button">Limpiar</button>
+          <button class="button" id="cancel-falta-modal" type="button">Cancelar</button>
+          <button class="button primary" id="apply-falta-modal" type="button">Aplicar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <div id="datalists"></div>
 
   <script>
-    // Columnas de la hoja INSTRUCCION: identicas a la planilla ESTADISTICA_IFV.
+    // Columnas de la hoja INSTRUCCION.
     const HEADERS = [
       "EXPEDIENTE",
       "INTERNO",
       "L.P.U",
-      "U.R. N°",
+      "ALOJAMIENTO",
       "INICIO DE ACTUACIONES",
       "ACTUACIONES INICIADAS POR",
       "FECHA DE RESOLUCION",
@@ -1425,7 +1538,7 @@
       "SEPARADO",
       "ART. 19",
       "FALTA",
-      "HORA",
+      "HORA FIRMA RESOLUCION",
       "DIAS",
       "MODALIDAD, SUSPENCIONES Y SIN EFECTO POR:",
       "INICIO",
@@ -1443,21 +1556,21 @@
       { title: "Expediente e interno", fields: [
         { header: "EXPEDIENTE", type: "text", full: true, placeholder: "EX-2026-00000000- -APN-CPF3IFV#SPF" },
         { header: "INTERNO", type: "interno" },
-        { header: "L.P.U", type: "text" },
-        { header: "U.R. N°", type: "list", defaults: ["SPT PABELLON A", "SPT PABELLON B", "SPT PABELLON D", "FUNC 2 PABELLON A", "FUNC 2 PABELLON B", "FUNC 3 PABELLON A", "FUNC 3 PABELLON B", "FUNC 4 PABELLON A", "ANEXO"] },
-        { header: "HORA", type: "time" },
+        { header: "L.P.U", type: "text", readonly: true, title: "Se completa automáticamente al seleccionar al interno." },
+        { header: "ALOJAMIENTO", type: "config-select", source: "alojamientos" },
       ] },
       { title: "Actuaciones y resolución", fields: [
-        { header: "INICIO DE ACTUACIONES", type: "date" },
+        { header: "INICIO DE ACTUACIONES", type: "datetime" },
         { header: "ACTUACIONES INICIADAS POR", type: "list", defaults: ["DATT-IFV", "DCYR-IFV", "DCALYT-IFV", "DET-IFV", "DAM-IFV", "TRAZA"] },
         { header: "FECHA DE RESOLUCION", type: "date" },
+        { header: "HORA FIRMA RESOLUCION", type: "time" },
         { header: "RESUELTO POR", type: "list", defaults: ["DIRECTOR", "DIRECCION", "EN TRAMITE"] },
-        { header: "ART. 19", type: "list", defaults: ["19 A", "19 B", "19 C", "19 D", "19 E", "19 F", "19 G", "19 H"] },
-        { header: "FALTA", type: "list", defaults: [] },
+        { header: "ART. 19", type: "config-select", source: "art19" },
+        { header: "FALTA", type: "falta-multi", full: true },
         { header: "OBSERVACION", type: "textarea", full: true },
       ] },
       { title: "Cumplimiento", fields: [
-        { header: "LUGAR DE CUMPLIMIENTO", type: "list", defaults: [] },
+        { header: "LUGAR DE CUMPLIMIENTO", type: "config-select", source: "alojamientos" },
         { header: "SEPARADO", type: "yesno" },
         { header: "DIAS", type: "list", defaults: ["5 DIAS", "24 HS", "48 HS", "72 HS"] },
         { header: "INICIO", type: "date" },
@@ -1479,6 +1592,7 @@
 
     const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8780" : "";
     const instruccionEndpoint = `${apiBase}/api/instruccion`;
+    const instruccionConfigEndpoint = `${apiBase}/api/instruccion?config=1`;
     const internosEndpoint = `${apiBase}/api/interno`;
 
     const shell = document.querySelector(".shell");
@@ -1498,6 +1612,10 @@
     const recordStatus = document.querySelector("#record-status");
     const recordModalTitle = document.querySelector("#record-modal-title");
     const saveRecordButton = document.querySelector("#save-record");
+    const faltaModal = document.querySelector("#falta-modal");
+    const faltaSearch = document.querySelector("#falta-search");
+    const faltaGroupsContainer = document.querySelector("#falta-groups");
+    const faltaSelectedCount = document.querySelector("#falta-selected-count");
     const datalistsContainer = document.querySelector("#datalists");
     const minColumnWidth = 70;
 
@@ -1511,6 +1629,9 @@
     let internos = [];
     let internosLoadPromise = null;
     let internoSuggestionsEl = null;
+    let configOptions = { alojamientos: [], art19: [], faltas: [], faltasGrupos: [] };
+    let configLoadPromise = null;
+    let selectedFaltas = new Set();
 
     // ── Utilidades ──
     const normalizeText = (value) => String(value ?? "")
@@ -1533,6 +1654,20 @@
     const inputDateToSheet = (value) => {
       const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
       return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+    };
+    // Valor de hoja (dd/mm/aaaa HH:MM o aaaa-mm-dd HH:MM) -> valor de <input type="datetime-local">.
+    const sheetDateTimeToInput = (value) => {
+      const text = String(value ?? "").trim();
+      if (!text) return "";
+      const datePart = sheetDateToInput(text);
+      if (!datePart) return "";
+      const timeMatch = text.match(/[T\s]+(\d{1,2}):(\d{2})/);
+      const timePart = timeMatch ? `${pad2(timeMatch[1])}:${timeMatch[2]}` : "00:00";
+      return `${datePart}T${timePart}`;
+    };
+    const inputDateTimeToSheet = (value) => {
+      const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : "";
     };
     const sheetTimeToInput = (value) => {
       const match = String(value ?? "").trim().match(/^(\d{1,2}):(\d{2})/);
@@ -1814,11 +1949,67 @@
       internoSuggestionsEl.innerHTML = "";
     };
 
+    // ── Opciones desde Configuracion (V1:V15, Q1:Q8, N1:P28) ──
+    const loadConfigOptions = async () => {
+      if (configOptions.alojamientos.length || configOptions.art19.length || configOptions.faltas.length) {
+        return configOptions;
+      }
+      if (configLoadPromise) return configLoadPromise;
+      configLoadPromise = fetch(instruccionConfigEndpoint)
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "No se pudieron cargar las listas de Configuracion.");
+          configOptions = {
+            alojamientos: data.alojamientos || [],
+            art19: data.art19 || [],
+            faltas: data.faltas || [],
+            faltasGrupos: data.faltasGrupos || [],
+          };
+          return configOptions;
+        })
+        .finally(() => {
+          configLoadPromise = null;
+        });
+      return configLoadPromise;
+    };
+
+    const setSelectValuePreserving = (select, value) => {
+      const text = String(value ?? "").trim();
+      if (!text) {
+        select.value = "";
+        return;
+      }
+      const existing = [...select.options].find((option) => option.value === text)
+        || [...select.options].find((option) => normalizeText(option.value) === normalizeText(text));
+      if (existing) {
+        select.value = existing.value;
+        return;
+      }
+      const option = document.createElement("option");
+      option.value = text;
+      option.textContent = text;
+      select.appendChild(option);
+      select.value = text;
+    };
+
     const selectInterno = (item) => {
       fieldInput("INTERNO").value = item.interno;
-      if (item.lpu) fieldInput("L.P.U").value = item.lpu;
-      if (item.alojamiento && !fieldInput("U.R. N°").value) fieldInput("U.R. N°").value = item.alojamiento;
+      fieldInput("L.P.U").value = item.lpu || "";
+      const alojSelect = fieldInput("ALOJAMIENTO");
+      if (alojSelect && item.alojamiento && !alojSelect.value) {
+        const match = [...alojSelect.options].find((opt) => normalizeText(opt.value) === normalizeText(item.alojamiento));
+        if (match) alojSelect.value = match.value;
+      }
       hideInternoSuggestions();
+    };
+
+    const updateInternoLpu = (input) => {
+      const requested = normalizeText(input?.value || "").trim();
+      const match = internos.find((item) => normalizeText(item.interno).trim() === requested);
+      const lpuInput = fieldInput("L.P.U");
+      if (lpuInput) {
+        lpuInput.value = match?.lpu || "";
+      }
     };
 
     const showInternoSuggestions = async (input) => {
@@ -1858,6 +2049,87 @@
       internoSuggestionsEl.hidden = false;
     };
 
+    // ── Popup multiseleccion de FALTA (Configuracion!N1:P28) ──
+    const parseFaltaList = (value) => String(value ?? "")
+      .split(/\s*;\s*/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const updateFaltaSelectedCount = () => {
+      const count = selectedFaltas.size;
+      faltaSelectedCount.textContent = `${count} ${count === 1 ? "seleccionada" : "seleccionadas"}`;
+    };
+
+    const renderFaltaGroups = () => {
+      const query = normalizeText(faltaSearch?.value || "").trim();
+      faltaGroupsContainer.innerHTML = "";
+      const groups = configOptions.faltasGrupos.length
+        ? configOptions.faltasGrupos
+        : [{ label: "Faltas", items: configOptions.faltas }];
+
+      let anyVisible = false;
+      groups.forEach((group) => {
+        const items = (group.items || []).filter((item) => !query || normalizeText(item).includes(query));
+        if (!items.length) return;
+        anyVisible = true;
+        const card = document.createElement("div");
+        card.className = "falta-group";
+        const heading = document.createElement("h3");
+        heading.textContent = group.label;
+        card.appendChild(heading);
+
+        items.forEach((item) => {
+          const row = document.createElement("label");
+          row.className = "falta-option";
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.value = item;
+          checkbox.checked = selectedFaltas.has(item);
+          checkbox.addEventListener("change", () => {
+            if (checkbox.checked) selectedFaltas.add(item);
+            else selectedFaltas.delete(item);
+            updateFaltaSelectedCount();
+          });
+          const text = document.createElement("span");
+          text.textContent = item;
+          row.append(checkbox, text);
+          card.appendChild(row);
+        });
+        faltaGroupsContainer.appendChild(card);
+      });
+
+      if (!anyVisible) {
+        const empty = document.createElement("p");
+        empty.className = "form-status";
+        empty.textContent = query
+          ? "No se encontraron faltas con ese filtro."
+          : "No hay faltas configuradas en Configuracion!N1:P28.";
+        faltaGroupsContainer.appendChild(empty);
+      }
+      updateFaltaSelectedCount();
+    };
+
+    const setFaltaModalOpen = (isOpen) => {
+      faltaModal.classList.toggle("open", isOpen);
+      faltaModal.setAttribute("aria-hidden", String(!isOpen));
+      if (isOpen) {
+        faltaSearch.value = "";
+        renderFaltaGroups();
+        faltaSearch.focus();
+      }
+    };
+
+    const openFaltaPicker = async () => {
+      try {
+        await loadConfigOptions();
+      } catch (error) {
+        recordStatus.textContent = error.message;
+      }
+      const faltaInput = fieldInput("FALTA");
+      selectedFaltas = new Set(parseFaltaList(faltaInput?.value || ""));
+      setFaltaModalOpen(true);
+    };
+
     // ── Formulario ──
     const buildForm = () => {
       recordFields.innerHTML = "";
@@ -1886,11 +2158,35 @@
               option.textContent = optionValue || "Seleccionar";
               input.appendChild(option);
             });
+          } else if (config.type === "config-select") {
+            input = document.createElement("select");
+            const placeholderOpt = document.createElement("option");
+            placeholderOpt.value = "";
+            placeholderOpt.textContent = "Seleccionar";
+            input.appendChild(placeholderOpt);
+            (configOptions[config.source] || []).forEach((optionValue) => {
+              const option = document.createElement("option");
+              option.value = optionValue;
+              option.textContent = optionValue;
+              input.appendChild(option);
+            });
+          } else if (config.type === "falta-multi") {
+            input = document.createElement("input");
+            input.type = "text";
+            input.readOnly = true;
+            input.placeholder = "Seleccionar faltas...";
+            input.addEventListener("click", openFaltaPicker);
           } else {
             input = document.createElement("input");
-            input.type = ["date", "time"].includes(config.type) ? config.type : "text";
+            if (config.type === "datetime") input.type = "datetime-local";
+            else if (["date", "time"].includes(config.type)) input.type = config.type;
+            else input.type = "text";
             input.autocomplete = "off";
             if (config.type === "list") input.setAttribute("list", `list-${headerKey(config.header)}`);
+            if (config.readonly) {
+              input.readOnly = true;
+              if (config.title) input.title = config.title;
+            }
           }
 
           field.className = "form-field";
@@ -1907,12 +2203,26 @@
             internoSuggestionsEl = document.createElement("div");
             internoSuggestionsEl.className = "autocomplete-options";
             internoSuggestionsEl.hidden = true;
-            input.addEventListener("input", () => showInternoSuggestions(input));
+            input.addEventListener("input", () => {
+              updateInternoLpu(input);
+              showInternoSuggestions(input);
+            });
             input.addEventListener("focus", () => showInternoSuggestions(input));
+            input.addEventListener("blur", () => updateInternoLpu(input));
             input.addEventListener("keydown", (event) => {
               if (event.key === "Escape") hideInternoSuggestions();
             });
             field.append(label, input, internoSuggestionsEl);
+          } else if (config.type === "falta-multi") {
+            const picker = document.createElement("div");
+            picker.className = "falta-picker";
+            const trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "button";
+            trigger.textContent = "Seleccionar";
+            trigger.addEventListener("click", openFaltaPicker);
+            picker.append(input, trigger);
+            field.append(label, picker);
           } else {
             field.append(label, input);
           }
@@ -1926,17 +2236,14 @@
       const type = input.dataset.type;
       if (type === "date") {
         input.value = sheetDateToInput(text);
+      } else if (type === "datetime") {
+        input.value = sheetDateTimeToInput(text);
       } else if (type === "time") {
         input.value = sheetTimeToInput(text);
       } else if (type === "yesno") {
-        const normalized = text.toUpperCase();
-        if (normalized && ![...input.options].some((option) => option.value === normalized)) {
-          const option = document.createElement("option");
-          option.value = normalized;
-          option.textContent = normalized;
-          input.appendChild(option);
-        }
-        input.value = normalized;
+        setSelectValuePreserving(input, text.toUpperCase());
+      } else if (type === "config-select") {
+        setSelectValuePreserving(input, text);
       } else {
         input.value = text;
       }
@@ -1945,8 +2252,9 @@
     const readFieldValue = (input) => {
       const type = input.dataset.type;
       if (type === "date") return inputDateToSheet(input.value);
+      if (type === "datetime") return inputDateTimeToSheet(input.value);
       if (type === "time") return input.value || "";
-      if (type === "yesno") return input.value;
+      if (type === "yesno" || type === "config-select" || type === "falta-multi") return input.value.trim();
       return input.value.trim().toUpperCase();
     };
 
@@ -1956,13 +2264,19 @@
       if (!isOpen) {
         editingRowNumber = null;
         hideInternoSuggestions();
+        setFaltaModalOpen(false);
       }
     };
 
-    const openRecordModal = (rowValues = null, rowNumber = null) => {
+    const openRecordModal = async (rowValues = null, rowNumber = null) => {
       editingRowNumber = rowNumber;
       recordModalTitle.textContent = rowNumber ? "Editar registro de instrucción" : "Nuevo registro de instrucción";
       recordStatus.textContent = "";
+      try {
+        await loadConfigOptions();
+      } catch (error) {
+        recordStatus.textContent = error.message;
+      }
       buildForm();
 
       HEADERS.forEach((header, index) => {
@@ -2059,8 +2373,30 @@
     recordModal.addEventListener("click", (event) => {
       if (event.target === recordModal) setModalOpen(false);
     });
+    document.querySelector("#close-falta-modal").addEventListener("click", () => setFaltaModalOpen(false));
+    document.querySelector("#cancel-falta-modal").addEventListener("click", () => setFaltaModalOpen(false));
+    document.querySelector("#clear-falta-modal").addEventListener("click", () => {
+      selectedFaltas.clear();
+      renderFaltaGroups();
+    });
+    document.querySelector("#apply-falta-modal").addEventListener("click", () => {
+      const faltaInput = fieldInput("FALTA");
+      if (faltaInput) {
+        faltaInput.value = [...selectedFaltas].join("; ");
+      }
+      setFaltaModalOpen(false);
+    });
+    faltaSearch.addEventListener("input", renderFaltaGroups);
+    faltaModal.addEventListener("click", (event) => {
+      if (event.target === faltaModal) setFaltaModalOpen(false);
+    });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && recordModal.classList.contains("open")) setModalOpen(false);
+      if (event.key !== "Escape") return;
+      if (faltaModal.classList.contains("open")) {
+        setFaltaModalOpen(false);
+      } else if (recordModal.classList.contains("open")) {
+        setModalOpen(false);
+      }
     });
     document.addEventListener("pointerdown", (event) => {
       if (!event.target.closest?.(".autocomplete-field")) hideInternoSuggestions();
@@ -2085,6 +2421,7 @@
       }
     });
 
+    loadConfigOptions().catch(() => {});
     loadInstruccion();
   </script>
 </body>

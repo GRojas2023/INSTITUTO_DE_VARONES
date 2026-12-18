@@ -212,7 +212,7 @@
 
       <p class="justify"><strong>ARTÍCULO 1°: </strong>IMPONER al interno <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>) la sanción según lo prescripto en el <span data-field="art19Texto"></span> &quot;Exclusión de las actividades recreativas o deportivas hasta diez días&quot;, por el término de <span data-field="diasTexto"></span>, computándose desde fecha <span data-field="inicioComputo"></span> 19:00 hs, por haber infringido lo normado en el <span data-field="faltaTexto"></span> del Reglamento de disciplina para internos (Dcto. 18/97), que en sus partes pertinentes se transcribe y dice: artículo 18 inciso c) tener dinero u otros valores que lo reemplacen, poseer, ocultar, facilitar o traficar elementos electrónicos o medicamentos no autorizados, estupefacientes, alcohol, sustancias tóxicas o explosivas, armas o todo instrumento capaz de atentar contra la vida, la salud o la integridad propia o de terceros;</p>
 
-      <p class="justify"><strong>ARTÍCULO 2°: </strong>REMÍTASE copia autenticada del presente que firmo siendo las 14:00 horas, y por vía más rápida, al Juez competente, dentro del plazo reglamentariamente previsto.</p>
+      <p class="justify"><strong>ARTÍCULO 2°: </strong>REMÍTASE copia autenticada del presente que firmo siendo las <span data-field="horaFirma"></span> horas, y por vía más rápida, al Juez competente, dentro del plazo reglamentariamente previsto.</p>
 
       <p class="justify"><strong>ARTÍCULO 3°: </strong>PASE, a la Oficina de Instrucción para que por intermedio del jefe de la misma se proceda a notificar de inmediato al interno causante bajo las formalidades de rigor. Anótese en el registro de sanciones, efectúense las comunicaciones y anotaciones pertinentes. SIGA, al Consejo Correccional I.F.V. a fin de que por ese organismo se lleve a conocimiento de las diferentes áreas de este Complejo. Diligenciado y de no haber objeciones que formular; ARCHÍVESE en Oficina de Instrucción.</p>
 
@@ -313,10 +313,14 @@
       const expediente = getValue(["EXPEDIENTE"]) || "__________";
       const interno = getValue(["INTERNO"]) || "__________";
       const lpu = getValue(["L.P.U", "LPU", "L.P.U."]) || "__________";
-      const alojamiento = getValue(["U.R. N°", "UR N", "ALOJAMIENTO"]) || getValue(["LUGAR DE CUMPLIMIENTO"]) || "__________";
-      const inicioActuaciones = formatShortDate(getValue(["INICIO DE ACTUACIONES"])) || "__/__/____";
+      const alojamiento = getValue(["ALOJAMIENTO", "U.R. N°", "UR N"]) || getValue(["LUGAR DE CUMPLIMIENTO"]) || "__________";
+      const inicioActuacionesRaw = getValue(["INICIO DE ACTUACIONES"]);
+      const inicioActuaciones = formatShortDate(inicioActuacionesRaw) || "__/__/____";
+      const inicioTimeMatch = inicioActuacionesRaw.match(/[T\s]+(\d{1,2}:\d{2})/);
       const fechaResolucion = getValue(["FECHA DE RESOLUCION", "FECHA DE  RESOLUCION"]);
-      const hora = formatHora(getValue(["HORA"]));
+      const horaFirmaRaw = getValue(["HORA FIRMA RESOLUCION", "HORA"]);
+      const hora = formatHora(inicioTimeMatch ? inicioTimeMatch[1] : horaFirmaRaw);
+      const horaFirma = horaFirmaRaw && !/^pendiente$/i.test(horaFirmaRaw) ? formatHora(horaFirmaRaw) : "14:00";
       const observacion = getValue(["OBSERVACION"]) || "__________";
       const faltaRaw = getValue(["FALTA"]);
       const art19Raw = getValue(["ART. 19", "ART 19"]);
@@ -331,6 +335,7 @@
         inicioActuaciones,
         fechaResolucionLarga: formatLongDate(fechaResolucion),
         hora,
+        horaFirma,
         observacion,
         faltaTexto: formatFalta(faltaRaw, false),
         faltaTextoMinus: formatFalta(faltaRaw, true),

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { INSTRUCCION_HEADERS, createInstruccionStore } = require("../api/_lib/instruccion");
+const { INSTRUCCION_HEADERS, CONFIG_RANGES, createInstruccionStore } = require("../api/_lib/instruccion");
 
 const createFakeSheets = () => {
   const state = { sheetExists: false, values: [], calls: [] };
@@ -13,6 +13,15 @@ const createFakeSheets = () => {
 
     if (href.includes("fields=")) {
       return json({ sheets: state.sheetExists ? [{ properties: { sheetId: 77, title: "INSTRUCCION" } }] : [] });
+    }
+    if (href.includes("values:batchGet")) {
+      return json({
+        valueRanges: [
+          { values: [["SPT PABELLON A"], [""], ["ANEXO"], ["SPT PABELLON A"]] },
+          { values: [["Artículo 19 Inc. a)"], ["   "], ["Artículo 19 Inc. b)"]] },
+          { values: [["Art. 16 inc. h)", "Art. 17 inc. b)", "Art. 18 inc. c)"], ["", "", "Art. 18 inc. e)"]] },
+        ],
+      });
     }
     if (href.endsWith(":batchUpdate")) {
       if (body.requests[0].addSheet) {
@@ -40,7 +49,7 @@ const createFakeSheets = () => {
   return state;
 };
 
-test("crea la hoja INSTRUCCION con los encabezados del Excel y hace CRUD", async () => {
+test("crea la hoja INSTRUCCION con ALOJAMIENTO y HORA FIRMA RESOLUCION y hace CRUD", async () => {
   const state = createFakeSheets();
   const store = createInstruccionStore({ getAccessToken: async () => "t", spreadsheetId: "ID" });
 
@@ -48,6 +57,8 @@ test("crea la hoja INSTRUCCION con los encabezados del Excel y hace CRUD", async
   assert.equal(state.sheetExists, true);
   assert.deepEqual(state.values[0], INSTRUCCION_HEADERS);
   assert.equal(INSTRUCCION_HEADERS.length, 22);
+  assert.equal(INSTRUCCION_HEADERS[3], "ALOJAMIENTO");
+  assert.equal(INSTRUCCION_HEADERS[12], "HORA FIRMA RESOLUCION");
   assert.deepEqual(empty.rows, []);
 
   const row = INSTRUCCION_HEADERS.map((_, index) => (index === 1 ? "HANNA IVAN CARLOS" : ""));
@@ -62,4 +73,19 @@ test("crea la hoja INSTRUCCION con los encabezados del Excel y hace CRUD", async
   assert.equal(data.rows.length, 0);
   await assert.rejects(store.insertRow([]), /Completa al menos un campo/);
   await assert.rejects(store.updateRow(1, row), /Fila invalida/);
+});
+
+test("lee opciones de Configuracion (V1:V15, Q1:Q8, N1:P28) ignorando celdas vacias", async () => {
+  const state = createFakeSheets();
+  const store = createInstruccionStore({ getAccessToken: async () => "t", spreadsheetId: "ID" });
+
+  const config = await store.getConfigOptions();
+  assert.equal(CONFIG_RANGES.alojamientos, "Configuracion!V1:V15");
+  assert.equal(CONFIG_RANGES.art19, "Configuracion!Q1:Q8");
+  assert.equal(CONFIG_RANGES.faltas, "Configuracion!N1:P28");
+  assert.deepEqual(config.alojamientos, ["SPT PABELLON A", "ANEXO"]);
+  assert.deepEqual(config.art19, ["Artículo 19 Inc. a)", "Artículo 19 Inc. b)"]);
+  assert.deepEqual(config.faltas, ["Art. 16 inc. h)", "Art. 17 inc. b)", "Art. 18 inc. c)", "Art. 18 inc. e)"]);
+  assert.equal(config.faltasGrupos.length, 3);
+  assert.equal(state.calls.filter((c) => c.href.includes("values:batchGet")).length, 1);
 });
