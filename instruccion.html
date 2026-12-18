@@ -1669,9 +1669,25 @@
 
         const actionCell = document.createElement("td");
         const actionGroup = document.createElement("div");
+        const documentosButton = document.createElement("button");
         const editButton = document.createElement("button");
         const deleteButton = document.createElement("button");
         actionGroup.className = "row-actions";
+        documentosButton.className = "row-action acta";
+        documentosButton.type = "button";
+        documentosButton.textContent = "DOCUMENTOS";
+        documentosButton.addEventListener("click", () => {
+          const docUrl = new URL("documento_instruccion.html", window.location.href);
+          window.sessionStorage.setItem("documentoInstruccionDraft", JSON.stringify({
+            headers: HEADERS,
+            row,
+            rowNumber,
+          }));
+          if (rowNumber) {
+            docUrl.searchParams.set("fila", rowNumber);
+          }
+          window.open(docUrl, "_blank", "noopener");
+        });
         editButton.className = "row-action";
         editButton.type = "button";
         editButton.textContent = "Editar";
@@ -1680,7 +1696,7 @@
         deleteButton.type = "button";
         deleteButton.textContent = "Eliminar";
         deleteButton.addEventListener("click", () => deleteRecord(row, rowNumber));
-        actionGroup.append(editButton, deleteButton);
+        actionGroup.append(documentosButton, editButton, deleteButton);
         actionCell.appendChild(actionGroup);
         tr.appendChild(actionCell);
         tbody.appendChild(tr);

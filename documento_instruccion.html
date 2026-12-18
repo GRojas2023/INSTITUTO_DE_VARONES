@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documento de Instrucción</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #101820;
+      --muted: #4f5b66;
+      --paper: #ffffff;
+      --screen: #eef3f8;
+      --brand: #234967;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--screen);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.45;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      min-height: 58px;
+      padding: 10px 18px;
+      background: #f7f9fc;
+      border-bottom: 1px solid #c6d0db;
+    }
+
+    .toolbar strong {
+      color: var(--brand);
+      font-size: 17px;
+      margin-right: 10px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button,
+    a.button {
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid #1d4161;
+      border-radius: 4px;
+      background: var(--brand);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    a.button.secondary {
+      background: #ffffff;
+      color: var(--brand);
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .page {
+      width: min(210mm, calc(100% - 28px));
+      min-height: 297mm;
+      margin: 18px auto;
+      padding: 24mm 22mm;
+      background: var(--paper);
+      box-shadow: 0 10px 40px rgb(16 24 32 / 18%);
+    }
+
+    .doc-body {
+      font-family: Cambria, Georgia, "Times New Roman", serif;
+      font-size: 11pt;
+      line-height: 1.25;
+      color: #000000;
+      outline: none;
+    }
+
+    .doc-body p {
+      margin: 0 0 10pt;
+    }
+
+    .doc-body p.right {
+      text-align: right;
+    }
+
+    .doc-body p.left {
+      text-align: left;
+    }
+
+    .doc-body p.center {
+      text-align: center;
+    }
+
+    .doc-body p.justify {
+      text-align: justify;
+    }
+
+    .doc-body p.indent {
+      text-indent: 1.02cm;
+    }
+
+    .doc-body p.resuelve {
+      margin: 12pt 0 14pt;
+    }
+
+    .doc-body p.orden-interna {
+      margin: 16pt 0 24pt;
+    }
+
+    .doc-body p.firma {
+      margin: 18pt 0 16pt;
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: calc(100% - 16px);
+        min-height: auto;
+        padding: 24px 18px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      .toolbar {
+        display: none;
+      }
+
+      .page {
+        width: auto;
+        min-height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div>
+      <strong>Documento de Instrucción</strong>
+      <span class="status" id="load-status">Cargando datos...</span>
+    </div>
+    <div class="toolbar-actions">
+      <a class="button secondary" href="instruccion.html">Volver</a>
+      <button type="button" id="download-word-button">Descargar Word</button>
+      <button type="button" id="print-button">Imprimir</button>
+    </div>
+  </header>
+
+  <main class="page" aria-label="Resolución disciplinaria de Instrucción">
+    <section class="doc-body" id="doc-body" contenteditable="true" spellcheck="true">
+      <p class="right">Gral. Güemes, Salta, <span data-field="fechaResolucionLarga"></span>.</p>
+
+      <p class="justify"><strong>VISTO</strong>, la falta disciplinaria que se le imputa al interno <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>), bajo registro interno <span data-field="expediente"></span> y las disposiciones contenidas en el Decreto N° 18 de fecha 09 de enero de 1.997, por el cual se aprueba el Reglamento de Disciplina para los Internos y;</p>
+
+      <p class="left"><strong>CONSIDERANDO:</strong></p>
+
+      <p class="justify indent">Que el día <span data-field="inicioActuaciones"></span>, siendo aproximadamente las <span data-field="hora"></span> hs se confeccionó un parte disciplinario mediante el cual se informó que el interno: <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>), habría transgredido las normas internas por: &quot;<span data-field="observacion"></span>&quot;. Hecho que ocurrió el día <span data-field="inicioActuaciones"></span>, siendo aproximadamente las <span data-field="hora"></span> hs. en el <span data-field="alojamiento"></span>, del I.F.V.</p>
+
+      <p class="justify indent">Que a fs N° 06 y 07, mediante nota N° 1448/2026 se procedió a comunicar el inicio del procedimiento disciplinario de manera inmediata, al Juez interviniente y al Defensor Público Coadyuvante que asiste al encartado en la cual se indica con precisión la fecha, hora y lugar en que se celebrará la audiencia que se refiere el Art. 40° del Decreto 18/97 a fin de brindar la asistencia técnica por parte de un Letrado Defensor con la finalidad de garantizar el derecho a la defensa.</p>
+
+      <p class="justify indent">Que a fs. 14 se deja constancia que, SÍ presenció la audiencia el abogado defensor Dra. María de la Paz Zenteno como se solicitó en fecha 22/10/26, mediante videoconferencia, siendo remitido vía e-mail, para constancia y continuación del diligenciamiento.</p>
+
+      <p class="justify indent">Que a fojas 15 el interno de marras se notifica de la falta imputada, efectuando el correspondiente descargo, conforme a las garantías constitucionales y reglamentarias que legalmente le asisten.</p>
+
+      <p class="justify indent">Que de las actas testimoniales obrantes a orden 11 de los Agentes Penitenciarios testigos del hecho que se investiga, resultan coincidentes cobrando virtualidad probatoria de los hechos investigados, surge que el interno <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>), es responsable de los cargos formulados precedentemente.</p>
+
+      <p class="justify indent">Que el hecho de referencia constituye una transgresión a las normas de convivencia y la disciplina que debe imperar en un establecimiento u organismo carcelario.</p>
+
+      <p class="justify indent">Que la infracción imputada fue previamente comprobada mediante el debido procedimiento establecido en las reglamentaciones en vigor, asegurándole al interno el derecho de defensa.</p>
+
+      <p class="justify indent">Que tanto del descargo del interno como de la Audiencia previa mantenida con el suscripto, no surgen elementos valederos que eximan al mismo de un correctivo disciplinario.</p>
+
+      <p class="justify indent">Que el <span data-field="faltaTexto"></span>, del Reglamento de Disciplina para los Internos (Decreto N° 18/97), tipifica la conducta del interno como Infracción: <span data-field="calificacionFalta"></span>.</p>
+
+      <p class="justify indent">Que, en concordancia con lo precitado, es menester adoptar una corrección disciplinaria reglamentariamente estipulada en los Art. 19° y 20° del citado Reglamento adecuada a la importancia, naturaleza y circunstancia de la infracción cometida.</p>
+
+      <p class="justify indent">Que, para el dictado de la presente, se han merituado particularmente la culpabilidad del imputado, la forma de su participación en el hecho, los motivos que lo impulsaron al acto como asimismo las condiciones personales del interno.</p>
+
+      <p class="justify indent">Que en las conclusiones elevadas por el Oficial Sumariante surge que el interno <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>) transgredió lo establecido en el <span data-field="faltaTextoMinus"></span>, del Dcto. 18/97 por: &quot;<span data-field="observacion"></span>&quot;. Hecho que ocurrió el día <span data-field="inicioActuaciones"></span>, siendo aproximadamente las <span data-field="hora"></span> hs. en el <span data-field="alojamiento"></span>, del I.F.V. Siendo merecedor de lo establecido en el <span data-field="art19Texto"></span>, del Reglamento de Disciplina para los Internos (Decreto N° 18/97) infracción calificada como: <span data-field="calificacionFalta"></span>.</p>
+
+      <p class="justify indent">Que la presente se dicta en uso de las facultades conferidas por los artículos 81° de la Ley de Ejecución de la Pena Privativa de la Libertad N° 24.660 y 5° del Decreto N° 18 de fecha 9 de enero de 1997.</p>
+
+      <p class="left">Por ello,</p>
+
+      <p class="center resuelve"><strong>EL SEÑOR DIRECTOR DEL INSTITUTO FEDERAL DE VARONES<br>&quot;DEL CENTRO FEDERAL PENITENCIARIO III NOA&quot;<br>RESUELVE:</strong></p>
+
+      <p class="justify"><strong>ARTÍCULO 1°: </strong>IMPONER al interno <span data-field="interno"></span> (L.P.U. N° <span data-field="lpu"></span>) la sanción según lo prescripto en el <span data-field="art19Texto"></span> &quot;Exclusión de las actividades recreativas o deportivas hasta diez días&quot;, por el término de <span data-field="diasTexto"></span>, computándose desde fecha <span data-field="inicioComputo"></span> 19:00 hs, por haber infringido lo normado en el <span data-field="faltaTexto"></span> del Reglamento de disciplina para internos (Dcto. 18/97), que en sus partes pertinentes se transcribe y dice: artículo 18 inciso c) tener dinero u otros valores que lo reemplacen, poseer, ocultar, facilitar o traficar elementos electrónicos o medicamentos no autorizados, estupefacientes, alcohol, sustancias tóxicas o explosivas, armas o todo instrumento capaz de atentar contra la vida, la salud o la integridad propia o de terceros;</p>
+
+      <p class="justify"><strong>ARTÍCULO 2°: </strong>REMÍTASE copia autenticada del presente que firmo siendo las 14:00 horas, y por vía más rápida, al Juez competente, dentro del plazo reglamentariamente previsto.</p>
+
+      <p class="justify"><strong>ARTÍCULO 3°: </strong>PASE, a la Oficina de Instrucción para que por intermedio del jefe de la misma se proceda a notificar de inmediato al interno causante bajo las formalidades de rigor. Anótese en el registro de sanciones, efectúense las comunicaciones y anotaciones pertinentes. SIGA, al Consejo Correccional I.F.V. a fin de que por ese organismo se lleve a conocimiento de las diferentes áreas de este Complejo. Diligenciado y de no haber objeciones que formular; ARCHÍVESE en Oficina de Instrucción.</p>
+
+      <p class="left orden-interna"><strong>Orden Interna N° 1586/2026<br>CPF III - IFV</strong></p>
+
+      <p class="right firma"><strong>Alcaide Mayor Diego E. TURIANO<br>DIRECTOR DEL IFV<br>CENTRO FEDERAL PENITENCIARIO III NOA I</strong></p>
+
+      <p class="left">Ref. Expediente: <span data-field="expediente"></span></p>
+    </section>
+  </main>
+
+  <script>
+    const statusNode = document.querySelector("#load-status");
+    const docBody = document.querySelector("#doc-body");
+    const printButton = document.querySelector("#print-button");
+    const downloadWordButton = document.querySelector("#download-word-button");
+    const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8780" : "";
+    const instruccionEndpoint = `${apiBase}/api/instruccion`;
+
+    const MONTHS_ES = [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    ];
+
+    let record = { headers: [], row: [] };
+
+    const normalizeKey = (value) => String(value ?? "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+
+    const getValue = (candidates) => {
+      const keys = candidates.map(normalizeKey);
+      const index = (record.headers || []).findIndex((header) => keys.includes(normalizeKey(header)));
+      return index >= 0 ? String(record.row[index] ?? "").trim() : "";
+    };
+
+    const parseDate = (value) => {
+      const text = String(value ?? "").trim();
+      let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      match = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+      if (!match) return null;
+      const year = match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3]);
+      return new Date(year, Number(match[2]) - 1, Number(match[1]));
+    };
+
+    const formatLongDate = (value) => {
+      const date = parseDate(value) || new Date();
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${day} de ${MONTHS_ES[date.getMonth()]} de ${date.getFullYear()}`;
+    };
+
+    const formatShortDate = (value) => {
+      const text = String(value ?? "").trim();
+      if (!text || text === "0") return "";
+      const date = parseDate(text);
+      if (!date) return text;
+      const day = String(date.getDate()).padStart(2, "0");
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      return `${day}/${month}/${date.getFullYear()}`;
+    };
+
+    const formatHora = (value) => {
+      const text = String(value ?? "").trim();
+      if (!text || /^pendiente$/i.test(text)) return "___:___";
+      const match = text.match(/^(\d{1,2}):(\d{2})/);
+      return match ? `${match[1].padStart(2, "0")}:${match[2]}` : text;
+    };
+
+    const formatFalta = (faltaRaw, lowercase = false) => {
+      const text = String(faltaRaw ?? "").trim();
+      const prefix = lowercase ? "artículo" : "Artículo";
+      if (!text) return `${prefix} 18 Inc. C)`;
+      if (/^art/i.test(text)) return text;
+      return `${prefix} ${text}`;
+    };
+
+    const inferCalificacion = (faltaRaw) => {
+      const text = String(faltaRaw ?? "").trim();
+      if (/\b18\b/.test(text)) return "grave";
+      if (/\b17\b/.test(text)) return "media";
+      if (/\b16\b/.test(text)) return "leve";
+      return "grave";
+    };
+
+    const formatArt19 = (artRaw) => {
+      const text = String(artRaw ?? "").trim();
+      if (!text) return "Artículo 19 Inciso B)";
+      if (/^art/i.test(text)) return text;
+      const match = text.match(/^19\s*([a-zA-Z])\)?$/);
+      if (match) return `Artículo 19 Inciso ${match[1].toUpperCase()})`;
+      return `Artículo ${text}`;
+    };
+
+    const fillDocument = () => {
+      const expediente = getValue(["EXPEDIENTE"]) || "__________";
+      const interno = getValue(["INTERNO"]) || "__________";
+      const lpu = getValue(["L.P.U", "LPU", "L.P.U."]) || "__________";
+      const alojamiento = getValue(["U.R. N°", "UR N", "ALOJAMIENTO"]) || getValue(["LUGAR DE CUMPLIMIENTO"]) || "__________";
+      const inicioActuaciones = formatShortDate(getValue(["INICIO DE ACTUACIONES"])) || "__/__/____";
+      const fechaResolucion = getValue(["FECHA DE RESOLUCION", "FECHA DE  RESOLUCION"]);
+      const hora = formatHora(getValue(["HORA"]));
+      const observacion = getValue(["OBSERVACION"]) || "__________";
+      const faltaRaw = getValue(["FALTA"]);
+      const art19Raw = getValue(["ART. 19", "ART 19"]);
+      const diasRaw = getValue(["DIAS"]);
+      const inicioRaw = formatShortDate(getValue(["INICIO"]));
+
+      const values = {
+        expediente,
+        interno,
+        lpu,
+        alojamiento,
+        inicioActuaciones,
+        fechaResolucionLarga: formatLongDate(fechaResolucion),
+        hora,
+        observacion,
+        faltaTexto: formatFalta(faltaRaw, false),
+        faltaTextoMinus: formatFalta(faltaRaw, true),
+        calificacionFalta: inferCalificacion(faltaRaw),
+        art19Texto: formatArt19(art19Raw),
+        diasTexto: diasRaw && diasRaw !== "0" ? diasRaw : "cinco (05) días",
+        inicioComputo: inicioRaw || "__________",
+      };
+
+      docBody.querySelectorAll("[data-field]").forEach((node) => {
+        const key = node.dataset.field;
+        if (key in values) {
+          node.textContent = values[key];
+        }
+      });
+
+      if (interno !== "__________") {
+        document.title = `Documento Instrucción - ${interno}`;
+      }
+    };
+
+    const sanitizeFileName = (value) => String(value || "documento_instruccion")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 80) || "documento_instruccion";
+
+    const downloadWord = () => {
+      const interno = getValue(["INTERNO"]) || "documento";
+      const clone = docBody.cloneNode(true);
+      const html = `<!doctype html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40" lang="es">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A4; margin: 2.4cm 2.2cm; }
+    body { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.25; color: #000000; }
+    p { margin: 0 0 10pt; }
+    p.right { text-align: right; }
+    p.left { text-align: left; }
+    p.center { text-align: center; }
+    p.justify { text-align: justify; }
+    p.indent { text-indent: 1.02cm; }
+    p.resuelve { margin: 12pt 0 14pt; }
+    p.orden-interna { margin: 16pt 0 24pt; }
+    p.firma { margin: 18pt 0 16pt; }
+  </style>
+</head>
+<body>${clone.innerHTML}</body>
+</html>`;
+      const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${sanitizeFileName(`Resolucion_Instruccion_${interno}`)}.doc`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const loadFromSession = () => {
+      try {
+        const raw = window.sessionStorage.getItem("documentoInstruccionDraft");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const loadRecord = async () => {
+      const requestedRowNumber = Number(new URLSearchParams(window.location.search).get("fila"));
+      const draft = loadFromSession();
+
+      if (requestedRowNumber && window.location.protocol !== "file:") {
+        try {
+          const response = await fetch(instruccionEndpoint);
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "No se pudo consultar la hoja INSTRUCCION.");
+          const index = (data.rowNumbers || []).findIndex((rowNumber) => Number(rowNumber) === requestedRowNumber);
+          if (index >= 0) {
+            record = { headers: data.headers || [], row: data.rows[index] || [] };
+            statusNode.textContent = `Fila ${requestedRowNumber} cargada desde Sheets (editable antes de imprimir o descargar).`;
+            fillDocument();
+            return;
+          }
+        } catch (error) {
+          statusNode.textContent = `${error.message} Se usarán los datos temporales.`;
+        }
+      }
+
+      if (draft?.headers?.length && draft?.row?.length) {
+        record = { headers: draft.headers, row: draft.row };
+        statusNode.textContent = "Documento cargado con los datos seleccionados (editable antes de imprimir o descargar).";
+        fillDocument();
+        return;
+      }
+
+      statusNode.textContent = "No se recibieron datos. Volvé a Instrucción y pulsá DOCUMENTOS en una fila.";
+      fillDocument();
+    };
+
+    printButton?.addEventListener("click", () => window.print());
+    downloadWordButton?.addEventListener("click", downloadWord);
+    loadRecord();
+  </script>
+</body>
+</html>
