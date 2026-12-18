@@ -8,6 +8,7 @@ const {
   getPartePersonalServicioArchivo,
   saveParteDiarioActual,
   saveParteDiario,
+  replaceJudicialRows,
 } = require("./_lib/sheets");
 
 const getParteDiarioConfig = () => ({
@@ -97,6 +98,13 @@ module.exports = async function handler(req, res) {
       if (req.method === "POST") {
         const { sections } = req.body || {};
         return res.status(201).json(await saveParteDiario(sections || {}));
+      }
+      return res.status(405).json({ error: "Metodo no permitido." });
+    }
+
+    if (name === "judicial") {
+      if (req.method === "POST") {
+        return res.status(200).json(await replaceJudicialRows(req.body || {}));
       }
       return res.status(405).json({ error: "Metodo no permitido." });
     }

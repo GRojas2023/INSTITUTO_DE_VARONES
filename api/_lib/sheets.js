@@ -50,6 +50,7 @@ const CONFIG_SANCIONES_CALIFICACIONES_RANGE = "Configuracion!S:S";
 const INTERNOS_RANGE = "internos";
 const PERSONAL_COMPLEJO_RANGE = "PERSONAL_COMPLEJO!D:F";
 const ALOJAMIENTO_RANGE = "ALOJAMIENTO";
+const JUDICIAL_SHEET_TITLE = "JUDICIAL";
 const SHEET_ID = 0;
 const ARCHIVO_SHEET = "archivo";
 const ARCHIVO_RANGE = "'archivo'!A:C";
@@ -1949,12 +1950,146 @@ const insertInstruccionRow = (values) => instruccionStore.insertRow(values);
 const updateInstruccionRow = (rowNumber, values) => instruccionStore.updateRow(rowNumber, values);
 const deleteInstruccionRow = (rowNumber) => instruccionStore.deleteRow(rowNumber);
 
+const ensureSheetGridSize = async (sheetTitle, minRows, minCols) => {
+  await ensureSheetExists(sheetTitle);
+  const token = await getAccessToken();
+  const metaUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}`);
+  metaUrl.searchParams.set("fields", "sheets.properties");
+
+  const metaResponse = await fetch(metaUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!metaResponse.ok) {
+    const text = await metaResponse.text();
+    throw new Error(`Google Sheets metadata error: ${metaResponse.status} ${text}`);
+  }
+
+  const metaData = await metaResponse.json();
+  const sheet = (metaData.sheets || []).find((item) => item.properties?.title === sheetTitle);
+  if (!sheet) {
+    throw new Error(`No se encontro la hoja ${sheetTitle}.`);
+  }
+
+  const currentRows = Number(sheet.properties?.gridProperties?.rowCount || 0);
+  const currentCols = Number(sheet.properties?.gridProperties?.columnCount || 0);
+  const nextRows = Math.max(currentRows, Number(minRows) || 1);
+  const nextCols = Math.max(currentCols, Number(minCols) || 1);
+
+  if (nextRows === currentRows && nextCols === currentCols) {
+    return;
+  }
+
+  const batchUrl = new URL(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}:batchUpdate`);
+  const resizeResponse = await fetch(batchUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      requests: [{
+        updateSheetProperties: {
+          properties: {
+            sheetId: sheet.properties.sheetId,
+            gridProperties: {
+              rowCount: nextRows,
+              columnCount: nextCols,
+            },
+          },
+          fields: "gridProperties.rowCount,gridProperties.columnCount",
+        },
+      }],
+    }),
+  });
+
+  if (!resizeResponse.ok) {
+    const text = await resizeResponse.text();
+    throw new Error(`Google Sheets resize error (${sheetTitle}): ${resizeResponse.status} ${text}`);
+  }
+};
+
+const replaceJudicialRows = async ({ rows, mode = "replace", startRow = 1 } = {}) => {
+  if (!Array.isArray(rows) || !rows.length) {
+    throw new Error("El archivo no contiene filas para cargar en la hoja JUDICIAL.");
+  }
+
+  const normalizedRows = rows
+    .filter((row) => Array.isArray(row) && row.some((cell) => String(cell ?? "").trim() !== ""))
+    .map((row) => row.map((cell) => (cell === null || cell === undefined ? "" : String(cell))));
+
+  if (!normalizedRows.length) {
+    throw new Error("El archivo no contiene datos validos para cargar en la hoja JUDICIAL.");
+  }
+
+  const normalizedMode = mode === "append" ? "append" : "replace";
+  const targetStartRow = normalizedMode === "append" ? Math.max(1, Number(startRow) || 1) : 1;
+  const maxCols = Math.max(1, ...normalizedRows.map((row) => row.length));
+  const neededRows = targetStartRow - 1 + normalizedRows.length;
+
+  await ensureSheetGridSize(JUDICIAL_SHEET_TITLE, neededRows, maxCols);
+  const token = await getAccessToken();
+  const sheetRef = `'${JUDICIAL_SHEET_TITLE.replace(/'/g, "''")}'`;
+
+  if (normalizedMode === "replace") {
+    const clearUrl = new URL(
+      `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(sheetRef)}:clear`
+    );
+    const clearResponse = await fetch(clearUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    });
+
+    if (!clearResponse.ok) {
+      const text = await clearResponse.text();
+      throw new Error(`Google Sheets clear error (${JUDICIAL_SHEET_TITLE}): ${clearResponse.status} ${text}`);
+    }
+  }
+
+  const targetRange = `${sheetRef}!A${targetStartRow}`;
+  const updateUrl = new URL(
+    `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent(targetRange)}`
+  );
+  updateUrl.searchParams.set("valueInputOption", "USER_ENTERED");
+
+  const updateResponse = await fetch(updateUrl, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ values: normalizedRows }),
+  });
+
+  if (!updateResponse.ok) {
+    const text = await updateResponse.text();
+    throw new Error(`Google Sheets update error (${JUDICIAL_SHEET_TITLE}): ${updateResponse.status} ${text}`);
+  }
+
+  const data = await updateResponse.json();
+  clearSheetsCaches();
+
+  return {
+    ok: true,
+    sheet: JUDICIAL_SHEET_TITLE,
+    mode: normalizedMode,
+    rowsWritten: normalizedRows.length,
+    columns: maxCols,
+    updatedRange: data.updatedRange || targetRange,
+  };
+};
+
 module.exports = {
   getAccessToken,
   clearAccessTokenCache,
   clearSheetsCaches,
   getSheetValues,
   getBatchSheetValues,
+  replaceJudicialRows,
   getConsejoRows,
   getInternosRows,
   appendInterno,

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin Panel | Consejo Correccional</title>
@@ -763,6 +764,78 @@
       display: none !important;
     }
 
+    .upload-warning {
+      padding: 12px 14px;
+      border: 1px solid #d9b677;
+      border-radius: 6px;
+      background: #fff8eb;
+      color: #6b4506;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .upload-dropzone {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      padding: 24px 18px;
+      border: 2px dashed var(--line);
+      border-radius: 8px;
+      background: #fbfdff;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+    }
+
+    .upload-dropzone:hover,
+    .upload-dropzone.is-dragover {
+      border-color: var(--brand);
+      background: #eef5fd;
+    }
+
+    .upload-dropzone strong {
+      color: var(--brand-dark);
+      font-size: 16px;
+    }
+
+    .upload-dropzone span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .upload-dropzone input[type="file"] {
+      display: none;
+    }
+
+    .upload-summary {
+      padding: 12px 14px;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: #f5f9ff;
+      color: #1f3145;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .upload-preview-wrap {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: var(--white);
+    }
+
+    .upload-preview-wrap table {
+      min-width: 100%;
+    }
+
+    .upload-preview-wrap th,
+    .upload-preview-wrap td {
+      padding: 6px 10px;
+      font-size: 13px;
+      min-height: 0;
+    }
+
     .metrics {
       display: grid;
       grid-template-columns: repeat(4, minmax(180px, 1fr));
@@ -1194,7 +1267,7 @@
           </svg>
           <span>Sanciones</span>
         </a>
-        <a href="#" aria-label="Actualizar Poblacion">
+        <a href="#" id="update-poblacion-nav" aria-label="Actualizar Poblacion">
           <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M21 12a9 9 0 0 1-15.2 6.5M3 12A9 9 0 0 1 18.2 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             <path d="M6 18.5H2.8v3.2M18 5.5h3.2V2.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1263,6 +1336,13 @@
               </svg>
               Filtros Avanzados
             </a>
+            <button class="button" id="update-poblacion-button" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 1-15.2 6.5M3 12A9 9 0 0 1 18.2 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M6 18.5H2.8v3.2M18 5.5h3.2V2.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Actualizar Poblacion
+            </button>
             <button class="button" id="new-record-button" type="button">
               <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
@@ -1589,6 +1669,41 @@
         </div>
       </form>
     </section>
+  </div>
+
+  <div class="modal-backdrop" id="poblacion-modal" aria-hidden="true">
+    <form class="modal" id="poblacion-form">
+      <div class="modal-header">
+        <h2 class="modal-title">Actualizar Poblacion (Hoja JUDICIAL)</h2>
+        <button class="modal-close" id="close-poblacion" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-layout">
+          <div class="upload-warning">
+            <strong>Atencion:</strong> esta accion borrara todo el contenido actual de la hoja <strong>JUDICIAL</strong> del libro Consejo Correccional y lo reemplazara por el contenido del archivo Excel seleccionado.
+          </div>
+          <label class="upload-dropzone" id="poblacion-dropzone" for="poblacion-file-input">
+            <input id="poblacion-file-input" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+            <strong id="poblacion-file-label">Seleccionar o arrastrar archivo Excel (.xlsx, .xls, .csv)</strong>
+            <span>Se cargaran todas las filas y columnas en la hoja JUDICIAL desde la celda A1.</span>
+          </label>
+          <div class="upload-summary is-hidden" id="poblacion-summary"></div>
+          <div class="upload-preview-wrap is-hidden" id="poblacion-preview-wrap">
+            <table id="poblacion-preview-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="form-status" id="poblacion-status"></span>
+        <div class="header-buttons">
+          <button class="button" id="cancel-poblacion" type="button">Cancelar</button>
+          <button class="button primary" id="submit-poblacion" type="submit" disabled>Actualizar hoja JUDICIAL</button>
+        </div>
+      </div>
+    </form>
   </div>
 
   <datalist id="tramite-options"></datalist>
@@ -3635,6 +3750,322 @@
     } else {
       loadConsejoSheet();
     }
+
+    (() => {
+      const judicialEndpoint = "/api/judicial";
+      const openNavButton = document.querySelector("#update-poblacion-nav");
+      const openHeaderButton = document.querySelector("#update-poblacion-button");
+      const modal = document.querySelector("#poblacion-modal");
+      const form = document.querySelector("#poblacion-form");
+      const closeButton = document.querySelector("#close-poblacion");
+      const cancelButton = document.querySelector("#cancel-poblacion");
+      const submitButton = document.querySelector("#submit-poblacion");
+      const dropzone = document.querySelector("#poblacion-dropzone");
+      const fileInput = document.querySelector("#poblacion-file-input");
+      const fileLabel = document.querySelector("#poblacion-file-label");
+      const summaryBox = document.querySelector("#poblacion-summary");
+      const previewWrap = document.querySelector("#poblacion-preview-wrap");
+      const previewTable = document.querySelector("#poblacion-preview-table");
+      const statusText = document.querySelector("#poblacion-status");
+
+      if (!modal || !form || !fileInput) return;
+
+      let parsedRows = [];
+      let isUploading = false;
+
+      const parseCsvText = (text) => {
+        const clean = String(text || "").replace(/^\uFEFF/, "");
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i += 1) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === "\"") {
+              if (clean[i + 1] === "\"") {
+                field += "\"";
+                i += 1;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else if (ch === "\"") {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r") {
+            if (clean[i + 1] === "\n") i += 1;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else if (ch === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+
+        if (field !== "" || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+
+        return rows;
+      };
+
+      const normalizeParsedRows = (rawRows) => (Array.isArray(rawRows) ? rawRows : [])
+        .filter((row) => Array.isArray(row) && row.some((cell) => String(cell ?? "").trim() !== ""))
+        .map((row) => row.map((cell) => (cell === null || cell === undefined ? "" : String(cell))));
+
+      const parseSpreadsheetFile = async (file) => {
+        const lowerName = String(file?.name || "").toLowerCase();
+        if (lowerName.endsWith(".csv")) {
+          const text = await file.text();
+          return {
+            rows: normalizeParsedRows(parseCsvText(text)),
+            sheetName: "CSV",
+          };
+        }
+
+        if (typeof window.XLSX === "undefined") {
+          throw new Error("No se pudo cargar la libreria de Excel (XLSX). Verifique su conexion a internet o suba el archivo en formato CSV.");
+        }
+
+        const buffer = await file.arrayBuffer();
+        const workbook = window.XLSX.read(buffer, { type: "array", cellDates: false });
+        const firstSheetName = workbook.SheetNames?.[0];
+        if (!firstSheetName) {
+          throw new Error("El archivo Excel no contiene hojas.");
+        }
+        const sheet = workbook.Sheets[firstSheetName];
+        const rawRows = window.XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          raw: false,
+          defval: "",
+        });
+        return {
+          rows: normalizeParsedRows(rawRows),
+          sheetName: firstSheetName,
+        };
+      };
+
+      const resetState = () => {
+        parsedRows = [];
+        fileInput.value = "";
+        fileLabel.textContent = "Seleccionar o arrastrar archivo Excel (.xlsx, .xls, .csv)";
+        summaryBox.textContent = "";
+        summaryBox.classList.add("is-hidden");
+        previewWrap.classList.add("is-hidden");
+        if (previewTable) {
+          previewTable.querySelector("thead").innerHTML = "";
+          previewTable.querySelector("tbody").innerHTML = "";
+        }
+        statusText.textContent = "";
+        submitButton.disabled = true;
+      };
+
+      const openModal = (event) => {
+        if (event) event.preventDefault();
+        resetState();
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+      };
+
+      const closeModal = () => {
+        if (isUploading) return;
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      };
+
+      const renderPreview = (rows, file, detectedSheetName) => {
+        const headerRow = rows[0] || [];
+        const dataCount = Math.max(0, rows.length - 1);
+        const colCount = Math.max(1, ...rows.map((r) => r.length));
+        const normalizedHeaders = headerRow.map((h) => String(h || "").trim().toLowerCase());
+        const hasExpectedHeaders = normalizedHeaders.includes("apellido")
+          && normalizedHeaders.includes("nombre")
+          && normalizedHeaders.includes("lpu");
+
+        summaryBox.innerHTML = "";
+        const line1 = document.createElement("div");
+        line1.innerHTML = `<strong>Archivo:</strong> ${file.name} (${detectedSheetName})`;
+        const line2 = document.createElement("div");
+        line2.innerHTML = `<strong>Contenido detectado:</strong> ${rows.length} filas (${dataCount} registros + encabezado) y ${colCount} columnas.`;
+        summaryBox.append(line1, line2);
+
+        if (!hasExpectedHeaders) {
+          const warn = document.createElement("div");
+          warn.style.color = "#8a5300";
+          warn.style.marginTop = "4px";
+          warn.textContent = "Aviso: no se detectaron los encabezados habituales (Apellido, Nombre, LPU). Verifique que sea el archivo correcto antes de continuar.";
+          summaryBox.append(warn);
+        }
+
+        summaryBox.classList.remove("is-hidden");
+
+        const previewCols = Math.min(colCount, 6);
+        const previewRows = rows.slice(1, 4);
+        const thead = previewTable.querySelector("thead");
+        const tbody = previewTable.querySelector("tbody");
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+
+        const headTr = document.createElement("tr");
+        for (let c = 0; c < previewCols; c += 1) {
+          const th = document.createElement("th");
+          th.textContent = headerRow[c] || `Col ${c + 1}`;
+          headTr.append(th);
+        }
+        if (colCount > previewCols) {
+          const th = document.createElement("th");
+          th.textContent = `+${colCount - previewCols} cols`;
+          headTr.append(th);
+        }
+        thead.append(headTr);
+
+        previewRows.forEach((row) => {
+          const tr = document.createElement("tr");
+          for (let c = 0; c < previewCols; c += 1) {
+            const td = document.createElement("td");
+            td.textContent = row[c] || "";
+            tr.append(td);
+          }
+          if (colCount > previewCols) {
+            const td = document.createElement("td");
+            td.textContent = "...";
+            tr.append(td);
+          }
+          tbody.append(tr);
+        });
+
+        previewWrap.classList.remove("is-hidden");
+      };
+
+      const handleFile = async (file) => {
+        if (!file) return;
+        parsedRows = [];
+        submitButton.disabled = true;
+        statusText.textContent = "Leyendo archivo...";
+        fileLabel.textContent = file.name;
+
+        try {
+          const { rows, sheetName: detectedSheetName } = await parseSpreadsheetFile(file);
+          if (!rows.length) {
+            throw new Error("El archivo no contiene datos.");
+          }
+          parsedRows = rows;
+          renderPreview(rows, file, detectedSheetName);
+          statusText.textContent = "Archivo listo para actualizar la hoja JUDICIAL.";
+          submitButton.disabled = false;
+        } catch (error) {
+          summaryBox.classList.add("is-hidden");
+          previewWrap.classList.add("is-hidden");
+          statusText.textContent = error.message || "Error al leer el archivo.";
+        }
+      };
+
+      openNavButton?.addEventListener("click", openModal);
+      openHeaderButton?.addEventListener("click", openModal);
+      closeButton?.addEventListener("click", closeModal);
+      cancelButton?.addEventListener("click", closeModal);
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && modal.classList.contains("open")) {
+          closeModal();
+        }
+      });
+
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      dropzone?.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        dropzone.classList.add("is-dragover");
+      });
+      dropzone?.addEventListener("dragleave", () => {
+        dropzone.classList.remove("is-dragover");
+      });
+      dropzone?.addEventListener("drop", (event) => {
+        event.preventDefault();
+        dropzone.classList.remove("is-dragover");
+        const file = event.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (isUploading || !parsedRows.length) return;
+
+        isUploading = true;
+        submitButton.disabled = true;
+        cancelButton.disabled = true;
+        closeButton.disabled = true;
+
+        const CHUNK_SIZE = 400;
+        const totalChunks = Math.ceil(parsedRows.length / CHUNK_SIZE);
+        let writtenRows = 0;
+
+        try {
+          for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+            const start = chunkIndex * CHUNK_SIZE;
+            const chunk = parsedRows.slice(start, start + CHUNK_SIZE);
+            const mode = chunkIndex === 0 ? "replace" : "append";
+            const startRow = start + 1;
+
+            statusText.textContent = totalChunks === 1
+              ? "Borrando hoja JUDICIAL y cargando nuevo archivo..."
+              : `Actualizando hoja JUDICIAL (lote ${chunkIndex + 1} de ${totalChunks})...`;
+
+            const response = await fetch(judicialEndpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ rows: chunk, mode, startRow }),
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(payload.error || "No se pudo actualizar la hoja JUDICIAL.");
+            }
+            writtenRows += Number(payload.rowsWritten || chunk.length);
+          }
+
+          statusText.textContent = `Hoja JUDICIAL actualizada correctamente (${writtenRows} filas cargadas).`;
+          if (currentView === "sanciones") {
+            loadSancionesSheet();
+          } else {
+            loadConsejoSheet();
+          }
+          setTimeout(() => {
+            isUploading = false;
+            cancelButton.disabled = false;
+            closeButton.disabled = false;
+            closeModal();
+          }, 1200);
+          return;
+        } catch (error) {
+          statusText.textContent = error.message || "Error al actualizar la hoja JUDICIAL.";
+          submitButton.disabled = false;
+        } finally {
+          if (isUploading && statusText.textContent.startsWith("Hoja JUDICIAL actualizada") === false) {
+            isUploading = false;
+            cancelButton.disabled = false;
+            closeButton.disabled = false;
+          }
+        }
+      });
+    })();
   </script>
 </body>
 </html>
