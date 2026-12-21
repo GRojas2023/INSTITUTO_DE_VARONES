@@ -9,6 +9,7 @@ const {
   getPartePersonalServicioArchivo,
   getParteDiarioArchivado,
   getInternosRows,
+  findInternoByLpu,
   getTramites,
   appendTramite,
   getConfigConsejoCorreccional,
@@ -292,6 +293,56 @@ test("actualizar Configuracion Consejo invalida tambien la cache de Configuracio
 
       assert.equal(await getSancionConfigD3(), "Valor actualizado");
       assert.equal(d3Reads, 2);
+    }
+  );
+});
+
+test("getInternosRows y findInternoByLpu filtran por Genero MASCULINO por defecto y permiten incluir todos", async () => {
+  let internosReads = 0;
+
+  await withMockedGoogle(
+    async (url) => {
+      if (url.includes("/values/internos")) {
+        internosReads += 1;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            values: [
+              ["LPU", "APELLIDO Y NOMBRE", "Genero", "ALOJAMIENTO"],
+              ["111111", "PEREZ JUAN", "MASCULINO", "ANEXO-PA"],
+              ["222222", "GOMEZ MARIA", "FEMENINO", "ANEXO-PB"],
+              ["333333", "LOPEZ CARLOS", "Masculino", "ANEXO-PC"],
+              ["444444", "DIAZ ANA", "", "ANEXO-PD"],
+            ],
+          }),
+        };
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    },
+    async () => {
+      const soloMasculino = await getInternosRows();
+      assert.equal(internosReads, 1);
+      assert.equal(soloMasculino.rows.length, 2);
+      assert.deepEqual(
+        soloMasculino.rows.map((row) => row[1]),
+        ["PEREZ JUAN", "LOPEZ CARLOS"]
+      );
+
+      const todos = await getInternosRows(false, { includeAllGeneros: true });
+      assert.equal(internosReads, 1);
+      assert.equal(todos.rows.length, 4);
+
+      const femPorDefecto = await findInternoByLpu("222222");
+      assert.deepEqual(femPorDefecto, { found: false });
+
+      const mascPorDefecto = await findInternoByLpu("111111");
+      assert.equal(mascPorDefecto.found, true);
+      assert.equal(mascPorDefecto.interno, "PEREZ JUAN");
+
+      const femConTodos = await findInternoByLpu("222222", { includeAllGeneros: true });
+      assert.equal(femConTodos.found, true);
+      assert.equal(femConTodos.interno, "GOMEZ MARIA");
     }
   );
 });

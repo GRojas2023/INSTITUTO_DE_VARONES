@@ -1551,9 +1551,12 @@
 
                 const headerCells = rows[0]?.c || [];
                 const headers = headerCells.map(formatCell).filter(Boolean);
+                const generoIndex = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"]);
                 const dataRows = rows.slice(1)
-                    .filter((row) => (row.c || []).some((cell) => formatCell(cell) !== ""));
-                renderTable(headers, dataRows.map((row) => (row.c || []).map(formatCell)));
+                    .map((row) => (row.c || []).map(formatCell))
+                    .filter((row) => row.some((cell) => cell !== ""))
+                    .filter((row) => generoIndex === -1 || normalizeKey(row[generoIndex]) === "masculino");
+                renderTable(headers, dataRows);
                 resolve();
             };
 

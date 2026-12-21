@@ -1004,8 +1004,30 @@ const deleteConsejoRow = async (rowNumber) => {
 
 // ── Internos ──
 
-const getInternosRows = async (forceRefresh = false) =>
-  getCachedRead(
+const filterInternosByGenero = (data, { includeAllGeneros = false } = {}) => {
+  if (includeAllGeneros) return data;
+
+  const headers = data?.headers || [];
+  const generoIndex = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"]);
+  if (generoIndex === -1) return data;
+
+  const rows = [];
+  const rowNumbers = Array.isArray(data.rowNumbers) ? [] : undefined;
+  (data.rows || []).forEach((row, index) => {
+    if (normalizeKey(row?.[generoIndex]) !== "masculino") return;
+    rows.push(row);
+    if (rowNumbers) rowNumbers.push(data.rowNumbers[index]);
+  });
+
+  return {
+    ...data,
+    rows,
+    ...(rowNumbers ? { rowNumbers } : {}),
+  };
+};
+
+const getInternosRows = async (forceRefresh = false, { includeAllGeneros = false } = {}) => {
+  const data = await getCachedRead(
     "internos",
     async () => {
       const values = await getSheetValues(INTERNOS_RANGE);
@@ -1019,12 +1041,16 @@ const getInternosRows = async (forceRefresh = false) =>
     { forceRefresh }
   );
 
+  return filterInternosByGenero(data, { includeAllGeneros });
+};
+
 const appendInterno = async (interno = {}) => {
   const idJudiciales = String(interno.idJudiciales ?? interno.ID_JUDICIALES ?? "").trim();
   const alojamiento = String(interno.alojamiento ?? interno.ALOJAMIENTO ?? "").trim();
   const celda = String(interno.celda ?? interno.CELDA ?? "").trim();
   const apellidoNombre = String(interno.apellidoNombre ?? interno["APELLIDO Y NOMBRE"] ?? "").trim();
   const lpu = String(interno.lpu ?? interno.LPU ?? "").trim();
+  const genero = String(interno.genero ?? interno.GENERO ?? "MASCULINO").trim().toUpperCase() || "MASCULINO";
 
   if (!/^\d+$/.test(idJudiciales)) {
     throw new Error("ID_JUDICIALES debe ser numerico.");
@@ -1042,7 +1068,7 @@ const appendInterno = async (interno = {}) => {
     throw new Error("LPU debe tener seis cifras.");
   }
 
-  const { headers } = await getInternosRows();
+  const { headers } = await getInternosRows(false, { includeAllGeneros: true });
   const columnCount = Math.max(headers.length, 5);
   const rowValues = Array.from({ length: columnCount }, () => "");
   const fields = [
@@ -1057,6 +1083,11 @@ const appendInterno = async (interno = {}) => {
     const index = findHeaderIndex(headers, candidates);
     rowValues[index >= 0 ? index : fallbackIndex] = value;
   });
+
+  const generoIndex = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"]);
+  if (generoIndex >= 0) {
+    rowValues[generoIndex] = genero;
+  }
 
   await appendSheetRows(INTERNOS_RANGE, [rowValues]);
   invalidateReadCache("internos");
@@ -1353,13 +1384,13 @@ const getSancionConfigD3 = async (forceRefresh = false) =>
     { forceRefresh }
   );
 
-const findInternoByLpu = async (lpu) => {
+const findInternoByLpu = async (lpu, { includeAllGeneros = false } = {}) => {
   const requestedLpu = normalizeKey(lpu);
   if (!requestedLpu) {
     throw new Error("Ingresa un L.P.U. para buscar.");
   }
 
-  const { headers, rows } = await getInternosRows();
+  const { headers, rows } = await getInternosRows(false, { includeAllGeneros });
   const lpuIndex = findHeaderIndex(headers, [
     "L.P.U.",
     "L.P.U",

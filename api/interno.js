@@ -21,11 +21,13 @@ module.exports = async function handler(req, res) {
     const url = new URL(req.url, "http://localhost");
     const lpu = url.searchParams.get("lpu") || "";
     const forceRefresh = url.searchParams.has("_t") || url.searchParams.has("_sheetsRefresh");
+    const generoParam = String(url.searchParams.get("genero") || "").trim().toLowerCase();
+    const includeAllGeneros = ["todos", "all", "ambos"].includes(generoParam);
     if (lpu) {
-      return res.status(200).json(await findInternoByLpu(lpu));
+      return res.status(200).json(await findInternoByLpu(lpu, { includeAllGeneros }));
     }
-    // Sin lpu: devolver todos los internos
-    return res.status(200).json(await getInternosRows(forceRefresh));
+    // Sin lpu: devolver internos (por defecto solo MASCULINO, salvo genero=todos)
+    return res.status(200).json(await getInternosRows(forceRefresh, { includeAllGeneros }));
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

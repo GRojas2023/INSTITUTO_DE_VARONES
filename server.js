@@ -1178,9 +1178,31 @@ const removeRowsAlreadyArchived = async (sheetTitle, rows, columns = "A:Z") => {
   });
 };
 
-const getInternosRows = async (forceRefresh = false) => {
+const filterInternosByGenero = (data, { includeAllGeneros = false } = {}) => {
+  if (includeAllGeneros) return data;
+
+  const headers = data?.headers || [];
+  const generoIndex = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"]);
+  if (generoIndex === -1) return data;
+
+  const rows = [];
+  const rowNumbers = Array.isArray(data.rowNumbers) ? [] : undefined;
+  (data.rows || []).forEach((row, index) => {
+    if (normalizeKey(row?.[generoIndex]) !== "masculino") return;
+    rows.push(row);
+    if (rowNumbers) rowNumbers.push(data.rowNumbers[index]);
+  });
+
+  return {
+    ...data,
+    rows,
+    ...(rowNumbers ? { rowNumbers } : {}),
+  };
+};
+
+const getInternosRows = async (forceRefresh = false, { includeAllGeneros = false } = {}) => {
   if (!forceRefresh && internosCache && internosCache.expiresAt > Date.now()) {
-    return internosCache.data;
+    return filterInternosByGenero(internosCache.data, { includeAllGeneros });
   }
 
   const values = await getSheetValues(INTERNOS_RANGE);
@@ -1196,7 +1218,7 @@ const getInternosRows = async (forceRefresh = false) => {
     expiresAt: Date.now() + SHEET_CACHE_MS,
   };
 
-  return internosCache.data;
+  return filterInternosByGenero(internosCache.data, { includeAllGeneros });
 };
 
 const appendInterno = async (interno = {}) => {
@@ -1205,6 +1227,7 @@ const appendInterno = async (interno = {}) => {
   const celda = String(interno.celda ?? interno.CELDA ?? "").trim();
   const apellidoNombre = String(interno.apellidoNombre ?? interno["APELLIDO Y NOMBRE"] ?? "").trim();
   const lpu = String(interno.lpu ?? interno.LPU ?? "").trim();
+  const genero = String(interno.genero ?? interno.GENERO ?? "MASCULINO").trim().toUpperCase() || "MASCULINO";
 
   if (!/^\d+$/.test(idJudiciales)) {
     throw new Error("ID_JUDICIALES debe ser numerico.");
@@ -1222,7 +1245,7 @@ const appendInterno = async (interno = {}) => {
     throw new Error("LPU debe tener seis cifras.");
   }
 
-  const { headers } = await getInternosRows();
+  const { headers } = await getInternosRows(false, { includeAllGeneros: true });
   const columnCount = Math.max(headers.length, 5);
   const rowValues = Array.from({ length: columnCount }, () => "");
   const fields = [
@@ -1237,6 +1260,11 @@ const appendInterno = async (interno = {}) => {
     const index = findHeaderIndex(headers, candidates);
     rowValues[index >= 0 ? index : fallbackIndex] = value;
   });
+
+  const generoIndex = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"]);
+  if (generoIndex >= 0) {
+    rowValues[generoIndex] = genero;
+  }
 
   await appendSheetRows(INTERNOS_RANGE, [rowValues]);
   internosCache = null;
@@ -1367,13 +1395,13 @@ const findHeaderIndex = (headers, candidates) => {
   return headers.findIndex((header) => keys.includes(normalizeKey(header)));
 };
 
-const findInternoByLpu = async (lpu) => {
+const findInternoByLpu = async (lpu, { includeAllGeneros = false } = {}) => {
   const requestedLpu = normalizeKey(lpu);
   if (!requestedLpu) {
     throw new Error("Ingresa un L.P.U. para buscar.");
   }
 
-  const { headers, rows } = await getInternosRows();
+  const { headers, rows } = await getInternosRows(false, { includeAllGeneros });
   const lpuIndex = findHeaderIndex(headers, ["L.P.U.", "L.P.U", "LPU", "L.P.U. N°", "L.P.U. N"]);
   const nombreIndex = findHeaderIndex(headers, ["APELLIDO Y NOMBRE", "INTERNO"]);
   const alojamientoIndex = findHeaderIndex(headers, ["ALOJAMIENTO", "ALOJADO"]);
@@ -2731,10 +2759,12 @@ const server = http.createServer(async (req, res) => {
       const url = new URL(req.url, `http://${HOST}:${PORT}`);
       const lpu = url.searchParams.get("lpu") || "";
       const forceRefresh = url.searchParams.has("_t") || url.searchParams.has("_sheetsRefresh");
+      const generoParam = String(url.searchParams.get("genero") || "").trim().toLowerCase();
+      const includeAllGeneros = ["todos", "all", "ambos"].includes(generoParam);
       if (lpu) {
-        sendJson(res, 200, await findInternoByLpu(lpu));
+        sendJson(res, 200, await findInternoByLpu(lpu, { includeAllGeneros }));
       } else {
-        sendJson(res, 200, await getInternosRows(forceRefresh));
+        sendJson(res, 200, await getInternosRows(forceRefresh, { includeAllGeneros }));
       }
     } catch (error) {
       sendJson(res, 500, { error: error.message });
