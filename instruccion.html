@@ -1307,10 +1307,18 @@
     }
 
     /* ── Filtros y orden por columna ── */
+    [hidden] {
+      display: none !important;
+    }
+
     .table-tools {
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
+    }
+
+    .table-tools .page-size {
+      margin-left: auto;
     }
 
     .table-tools-left {
@@ -2087,6 +2095,7 @@
         parts.push(`Orden: ${HEADERS[sortState.columnIndex]} (${dirLabel})`);
       }
       if (!parts.length) {
+        activeFiltersSummary.textContent = "";
         activeFiltersBar.hidden = true;
         return;
       }
