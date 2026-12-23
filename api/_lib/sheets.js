@@ -1977,6 +1977,7 @@ const getParteDiarioArchivado = async () => {
 const instruccionStore = createInstruccionStore({ getAccessToken, spreadsheetId: SPREADSHEET_ID });
 const getInstruccionRows = () => instruccionStore.getRows();
 const getInstruccionConfigOptions = (forceRefresh = false) => instruccionStore.getConfigOptions(forceRefresh);
+const getInstruccionJudicialInternos = (forceRefresh = false) => instruccionStore.getJudicialInternos(forceRefresh);
 const insertInstruccionRow = (values) => instruccionStore.insertRow(values);
 const updateInstruccionRow = (rowNumber, values) => instruccionStore.updateRow(rowNumber, values);
 const deleteInstruccionRow = (rowNumber) => instruccionStore.deleteRow(rowNumber);
@@ -2130,6 +2131,7 @@ module.exports = {
   getPersonalComplejoOptions,
   getInstruccionRows,
   getInstruccionConfigOptions,
+  getInstruccionJudicialInternos,
   insertInstruccionRow,
   updateInstruccionRow,
   deleteInstruccionRow,

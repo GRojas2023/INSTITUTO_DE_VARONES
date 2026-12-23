@@ -1528,7 +1528,9 @@
     const HEADERS = [
       "EXPEDIENTE",
       "INTERNO",
-      "L.P.U",
+      "LPU",
+      "SITUACION LEGAL",
+      "GENERO",
       "ALOJAMIENTO",
       "INICIO DE ACTUACIONES",
       "ACTUACIONES INICIADAS POR",
@@ -1556,7 +1558,9 @@
       { title: "Expediente e interno", fields: [
         { header: "EXPEDIENTE", type: "text", full: true, placeholder: "EX-2026-00000000- -APN-CPF3IFV#SPF" },
         { header: "INTERNO", type: "interno" },
-        { header: "L.P.U", type: "text", readonly: true, title: "Se completa automáticamente al seleccionar al interno." },
+        { header: "LPU", type: "text", readonly: true, title: "Se completa automáticamente desde la hoja JUDICIAL." },
+        { header: "SITUACION LEGAL", type: "text", readonly: true, title: "Se completa automáticamente desde la hoja JUDICIAL." },
+        { header: "GENERO", type: "text", readonly: true, title: "Se completa automáticamente desde la hoja JUDICIAL." },
         { header: "ALOJAMIENTO", type: "config-select", source: "alojamientos" },
       ] },
       { title: "Actuaciones y resolución", fields: [
@@ -1593,7 +1597,7 @@
     const apiBase = window.location.protocol === "file:" ? "http://127.0.0.1:8780" : "";
     const instruccionEndpoint = `${apiBase}/api/instruccion`;
     const instruccionConfigEndpoint = `${apiBase}/api/instruccion?config=1`;
-    const internosEndpoint = `${apiBase}/api/interno?genero=todos`;
+    const judicialInternosEndpoint = `${apiBase}/api/instruccion?judicial=1`;
 
     const shell = document.querySelector(".shell");
     const sidebarToggle = document.querySelector("#sidebar-toggle");
@@ -1914,24 +1918,20 @@
       }
     };
 
-    // ── Internos (autocompletado) ──
+    // ── Internos desde hoja JUDICIAL (autocompletado + LPU, SITUACION LEGAL, GENERO) ──
     const loadInternos = async () => {
       if (internos.length) return;
       if (internosLoadPromise) return internosLoadPromise;
-      internosLoadPromise = fetch(internosEndpoint)
+      internosLoadPromise = fetch(judicialInternosEndpoint)
         .then(async (response) => {
           const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "No se pudo cargar la hoja internos.");
-          const headers = data.headers || [];
-          const findIndex = (keys) => headers.findIndex((header) => keys.includes(headerKey(header)));
-          const internoIdx = findIndex(["interno", "apellidoynombre", "nombre"]);
-          const lpuIdx = findIndex(["lpu", "lpun", "lpuno"]);
-          const alojIdx = findIndex(["alojamiento", "alojado"]);
-          internos = (data.rows || [])
-            .map((row) => ({
-              interno: String(row[internoIdx >= 0 ? internoIdx : 2] || "").trim(),
-              lpu: String(row[lpuIdx >= 0 ? lpuIdx : 3] || "").trim(),
-              alojamiento: alojIdx >= 0 ? String(row[alojIdx] || "").trim() : "",
+          if (!response.ok) throw new Error(data.error || "No se pudo cargar la hoja JUDICIAL.");
+          internos = (data.internos || [])
+            .map((item) => ({
+              interno: String(item.interno || "").trim(),
+              lpu: String(item.lpu || "").trim(),
+              situacionLegal: String(item.situacionLegal || "").trim(),
+              genero: String(item.genero || "").trim(),
             }))
             .filter((item) => item.interno);
         })
@@ -1994,22 +1994,23 @@
 
     const selectInterno = (item) => {
       fieldInput("INTERNO").value = item.interno;
-      fieldInput("L.P.U").value = item.lpu || "";
-      const alojSelect = fieldInput("ALOJAMIENTO");
-      if (alojSelect && item.alojamiento && !alojSelect.value) {
-        const match = [...alojSelect.options].find((opt) => normalizeText(opt.value) === normalizeText(item.alojamiento));
-        if (match) alojSelect.value = match.value;
-      }
+      fieldInput("LPU").value = item.lpu || "";
+      fieldInput("SITUACION LEGAL").value = item.situacionLegal || "";
+      fieldInput("GENERO").value = item.genero || "";
       hideInternoSuggestions();
     };
 
     const updateInternoLpu = (input) => {
-      const requested = normalizeText(input?.value || "").trim();
-      const match = internos.find((item) => normalizeText(item.interno).trim() === requested);
-      const lpuInput = fieldInput("L.P.U");
-      if (lpuInput) {
-        lpuInput.value = match?.lpu || "";
-      }
+      const requested = headerKey(input?.value || "");
+      const match = requested
+        ? internos.find((item) => headerKey(item.interno) === requested)
+        : null;
+      const lpuInput = fieldInput("LPU");
+      const sitInput = fieldInput("SITUACION LEGAL");
+      const genInput = fieldInput("GENERO");
+      if (lpuInput) lpuInput.value = match?.lpu || "";
+      if (sitInput) sitInput.value = match?.situacionLegal || "";
+      if (genInput) genInput.value = match?.genero || "";
     };
 
     const showInternoSuggestions = async (input) => {

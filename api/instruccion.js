@@ -1,6 +1,7 @@
 const {
   getInstruccionRows,
   getInstruccionConfigOptions,
+  getInstruccionJudicialInternos,
   insertInstruccionRow,
   updateInstruccionRow,
   deleteInstruccionRow,
@@ -20,6 +21,9 @@ module.exports = async function handler(req, res) {
       const url = new URL(req.url || "/", "http://localhost");
       if (url.searchParams.get("config") === "1") {
         return res.status(200).json(await getInstruccionConfigOptions());
+      }
+      if (url.searchParams.get("judicial") === "1") {
+        return res.status(200).json(await getInstruccionJudicialInternos());
       }
       return res.status(200).json(await getInstruccionRows());
     }

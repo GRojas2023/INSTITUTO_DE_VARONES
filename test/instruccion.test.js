@@ -38,27 +38,39 @@ const createFakeSheets = () => {
       return json({});
     }
     const range = decodeURIComponent(href.split("/values/")[1].split("?")[0]);
+    if (range.startsWith("'JUDICIAL'")) {
+      return json({
+        values: [
+          ["Id", "Apellido", "Nombre", "LPU", "S_Legal", "Alojado", "Genero"],
+          ["1", "ANTEZANA FERNANDEZ", "Cristian", "447", "PROCESADO", "ALOJADO", "MASCULINO"],
+          ["2", "YBARRA", "Gisela Valeria", "447878", "CONDENADO", "ALOJADO", "FEMENINO"],
+        ],
+      });
+    }
     if (method === "PUT") {
       const row = Number(range.match(/!A(\d+)/)[1]);
       state.values[row - 1] = body.values[0];
       return json({});
     }
-    if (range.endsWith("A1:V1")) return json({ values: state.values.slice(0, 1) });
+    if (range.endsWith("A1:X1")) return json({ values: state.values.slice(0, 1) });
     return json({ values: state.values });
   };
   return state;
 };
 
-test("crea la hoja INSTRUCCION con ALOJAMIENTO y HORA FIRMA RESOLUCION y hace CRUD", async () => {
+test("crea la hoja INSTRUCCION con SITUACION LEGAL y GENERO despues de LPU y hace CRUD", async () => {
   const state = createFakeSheets();
   const store = createInstruccionStore({ getAccessToken: async () => "t", spreadsheetId: "ID" });
 
   const empty = await store.getRows();
   assert.equal(state.sheetExists, true);
   assert.deepEqual(state.values[0], INSTRUCCION_HEADERS);
-  assert.equal(INSTRUCCION_HEADERS.length, 22);
-  assert.equal(INSTRUCCION_HEADERS[3], "ALOJAMIENTO");
-  assert.equal(INSTRUCCION_HEADERS[12], "HORA FIRMA RESOLUCION");
+  assert.equal(INSTRUCCION_HEADERS.length, 24);
+  assert.equal(INSTRUCCION_HEADERS[2], "LPU");
+  assert.equal(INSTRUCCION_HEADERS[3], "SITUACION LEGAL");
+  assert.equal(INSTRUCCION_HEADERS[4], "GENERO");
+  assert.equal(INSTRUCCION_HEADERS[5], "ALOJAMIENTO");
+  assert.equal(INSTRUCCION_HEADERS[14], "HORA FIRMA RESOLUCION");
   assert.deepEqual(empty.rows, []);
 
   const row = INSTRUCCION_HEADERS.map((_, index) => (index === 1 ? "HANNA IVAN CARLOS" : ""));
@@ -88,4 +100,23 @@ test("lee opciones de Configuracion (V1:V15, Q1:Q8, N1:P28) ignorando celdas vac
   assert.deepEqual(config.faltas, ["Art. 16 inc. h)", "Art. 17 inc. b)", "Art. 18 inc. c)", "Art. 18 inc. e)"]);
   assert.equal(config.faltasGrupos.length, 3);
   assert.equal(state.calls.filter((c) => c.href.includes("values:batchGet")).length, 1);
+});
+
+test("lee internos, S_Legal y Genero desde la hoja JUDICIAL", async () => {
+  createFakeSheets();
+  const store = createInstruccionStore({ getAccessToken: async () => "t", spreadsheetId: "ID" });
+
+  const judicial = await store.getJudicialInternos();
+  assert.equal(judicial.sheet, "JUDICIAL");
+  assert.equal(judicial.internos.length, 2);
+  assert.deepEqual(judicial.internos[0], {
+    interno: "ANTEZANA FERNANDEZ Cristian",
+    apellido: "ANTEZANA FERNANDEZ",
+    nombre: "Cristian",
+    lpu: "447",
+    situacionLegal: "PROCESADO",
+    genero: "MASCULINO",
+  });
+  assert.equal(judicial.internos[1].genero, "FEMENINO");
+  assert.equal(judicial.internos[1].situacionLegal, "CONDENADO");
 });

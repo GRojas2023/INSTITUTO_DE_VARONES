@@ -1,11 +1,14 @@
 // Hoja INSTRUCCION del libro "consejo correccional".
-// Conserva las 22 columnas de la planilla ESTADISTICA_IFV (con ALOJAMIENTO y HORA FIRMA RESOLUCION).
+// Conserva las 24 columnas actuales de la hoja INSTRUCCION (incluye SITUACION LEGAL y GENERO desde JUDICIAL).
 const INSTRUCCION_SHEET_TITLE = "INSTRUCCION";
+const JUDICIAL_SHEET_TITLE = "JUDICIAL";
 
 const INSTRUCCION_HEADERS = [
   "EXPEDIENTE",
   "INTERNO",
-  "L.P.U",
+  "LPU",
+  "SITUACION LEGAL",
+  "GENERO",
   "ALOJAMIENTO",
   "INICIO DE ACTUACIONES",
   "ACTUACIONES INICIADAS POR",
@@ -68,12 +71,25 @@ const uniqueNonEmpty = (values) => [...new Set(
     .filter(Boolean)
 )];
 
+const normalizeHeaderKey = (value) => String(value ?? "")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]/g, "");
+
+const findHeaderIndex = (headers, candidates, fallback = -1) => {
+  const keys = candidates.map(normalizeHeaderKey);
+  const idx = (headers || []).findIndex((header) => keys.includes(normalizeHeaderKey(header)));
+  return idx >= 0 ? idx : fallback;
+};
+
 const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
   const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
   let sheetIdCache = null;
   let readyPromise = null;
   let configCache = null;
-  const CONFIG_TTL_MS = 60 * 1000;
+  let judicialCache = null;
+  const CACHE_TTL_MS = 60 * 1000;
 
   const request = async (url, options = {}, label = "Google Sheets") => {
     const token = await getAccessToken();
@@ -100,7 +116,7 @@ const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
     return sheet ? sheet.properties.sheetId : null;
   };
 
-  // Crea la hoja (si no existe) con la fila de encabezados y actualiza nombres renombrados.
+  // Crea la hoja (si no existe) con la fila de encabezados.
   const ensureSheet = async () => {
     if (sheetIdCache !== null) return sheetIdCache;
     if (readyPromise) return readyPromise;
@@ -144,11 +160,7 @@ const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
       const headerUrl = new URL(`${baseUrl}/values/${encodeURIComponent(quoted(`A1:${LAST_COLUMN}1`))}`);
       const headerData = await request(headerUrl, {}, "Google Sheets");
       const currentHeaders = headerData.values?.[0] || [];
-      const isEmptyHeader = !currentHeaders.some((cell) => String(cell || "").trim());
-      const hasLegacyNames = String(currentHeaders[3] || "").trim().toUpperCase() === "U.R. N°"
-        || String(currentHeaders[12] || "").trim().toUpperCase() === "HORA";
-
-      if (isEmptyHeader || hasLegacyNames) {
+      if (!currentHeaders.some((cell) => String(cell || "").trim())) {
         headerUrl.searchParams.set("valueInputOption", "RAW");
         await request(headerUrl, {
           method: "PUT",
@@ -203,7 +215,50 @@ const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
       faltasGrupos,
       cachedAt: new Date().toISOString(),
     };
-    configCache = { data: result, expiresAt: Date.now() + CONFIG_TTL_MS };
+    configCache = { data: result, expiresAt: Date.now() + CACHE_TTL_MS };
+    return result;
+  };
+
+  // Lee internos desde la hoja JUDICIAL (Apellido, Nombre, LPU, S_Legal, Genero).
+  const getJudicialInternos = async (forceRefresh = false) => {
+    if (!forceRefresh && judicialCache && judicialCache.expiresAt > Date.now()) {
+      return judicialCache.data;
+    }
+
+    const range = `'${JUDICIAL_SHEET_TITLE}'!A:G`;
+    const url = new URL(`${baseUrl}/values/${encodeURIComponent(range)}`);
+    const data = await request(url, {}, "Google Sheets JUDICIAL");
+    const values = data.values || [];
+    const headers = values[0] || [];
+
+    const apellidoIdx = findHeaderIndex(headers, ["Apellido"], 1);
+    const nombreIdx = findHeaderIndex(headers, ["Nombre"], 2);
+    const lpuIdx = findHeaderIndex(headers, ["LPU", "L.P.U", "L.P.U."], 3);
+    const sLegalIdx = findHeaderIndex(headers, ["S_Legal", "S LEGAL", "SITUACION LEGAL", "SITUACIÓN LEGAL"], 4);
+    const generoIdx = findHeaderIndex(headers, ["Genero", "GENERO", "GÉNERO"], 6);
+
+    const seen = new Set();
+    const internos = [];
+    for (const row of values.slice(1)) {
+      const apellido = String(row?.[apellidoIdx] ?? "").trim();
+      const nombre = String(row?.[nombreIdx] ?? "").trim();
+      const interno = [apellido, nombre].filter(Boolean).join(" ").trim();
+      if (!interno) continue;
+      const lpu = String(row?.[lpuIdx] ?? "").trim();
+      const situacionLegal = String(row?.[sLegalIdx] ?? "").trim();
+      const genero = String(row?.[generoIdx] ?? "").trim();
+      const dedupeKey = `${normalizeHeaderKey(interno)}|${normalizeHeaderKey(lpu)}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      internos.push({ interno, apellido, nombre, lpu, situacionLegal, genero });
+    }
+
+    const result = {
+      sheet: JUDICIAL_SHEET_TITLE,
+      internos,
+      cachedAt: new Date().toISOString(),
+    };
+    judicialCache = { data: result, expiresAt: Date.now() + CACHE_TTL_MS };
     return result;
   };
 
@@ -263,11 +318,12 @@ const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
     return getRows();
   };
 
-  return { ensureSheet, getConfigOptions, getRows, insertRow, updateRow, deleteRow };
+  return { ensureSheet, getConfigOptions, getJudicialInternos, getRows, insertRow, updateRow, deleteRow };
 };
 
 module.exports = {
   INSTRUCCION_SHEET_TITLE,
+  JUDICIAL_SHEET_TITLE,
   INSTRUCCION_HEADERS,
   CONFIG_RANGES,
   createInstruccionStore,
