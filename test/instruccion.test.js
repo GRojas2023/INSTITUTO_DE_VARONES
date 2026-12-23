@@ -110,7 +110,7 @@ test("lee internos, S_Legal y Genero desde la hoja JUDICIAL", async () => {
   assert.equal(judicial.sheet, "JUDICIAL");
   assert.equal(judicial.internos.length, 2);
   assert.deepEqual(judicial.internos[0], {
-    interno: "ANTEZANA FERNANDEZ Cristian",
+    interno: "ANTEZANA FERNANDEZ, Cristian",
     apellido: "ANTEZANA FERNANDEZ",
     nombre: "Cristian",
     lpu: "447",

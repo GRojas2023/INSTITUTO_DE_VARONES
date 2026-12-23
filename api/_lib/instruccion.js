@@ -242,7 +242,7 @@ const createInstruccionStore = ({ getAccessToken, spreadsheetId }) => {
     for (const row of values.slice(1)) {
       const apellido = String(row?.[apellidoIdx] ?? "").trim();
       const nombre = String(row?.[nombreIdx] ?? "").trim();
-      const interno = [apellido, nombre].filter(Boolean).join(" ").trim();
+      const interno = apellido && nombre ? `${apellido}, ${nombre}` : (apellido || nombre);
       if (!interno) continue;
       const lpu = String(row?.[lpuIdx] ?? "").trim();
       const situacionLegal = String(row?.[sLegalIdx] ?? "").trim();

@@ -1305,6 +1305,247 @@
       margin-top: 2px;
       flex-shrink: 0;
     }
+
+    /* ── Filtros y orden por columna ── */
+    .table-tools {
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .table-tools-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .clear-filters-btn {
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--white);
+      color: var(--danger);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .clear-filters-btn:hover {
+      background: #fdecec;
+    }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .th-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-menu-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: #36506b;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .col-menu-btn:hover {
+      background: #c4dcf7;
+      border-color: #9cbce0;
+    }
+
+    .col-menu-btn.is-active {
+      background: var(--brand);
+      color: var(--white);
+      border-color: var(--brand-dark);
+    }
+
+    .col-menu-popover {
+      position: fixed;
+      z-index: 45;
+      width: 290px;
+      max-width: calc(100vw - 24px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      box-shadow: 0 16px 40px rgb(15 23 40 / 22%);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .col-menu-popover[hidden] {
+      display: none;
+    }
+
+    .col-menu-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-sort-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .col-sort-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: #f7faff;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .col-sort-btn:hover {
+      background: #e5f0fc;
+    }
+
+    .col-sort-btn.is-active {
+      background: var(--brand-soft);
+      border-color: var(--brand);
+      color: var(--brand-dark);
+      font-weight: 800;
+    }
+
+    .col-menu-divider {
+      height: 1px;
+      background: var(--line-soft);
+    }
+
+    .col-filter-search {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fbfdff;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .col-filter-quick {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .col-filter-quick button {
+      border: 0;
+      background: transparent;
+      color: var(--brand);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .col-filter-quick button:hover {
+      text-decoration: underline;
+    }
+
+    .col-filter-list {
+      max-height: 210px;
+      overflow: auto;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #fbfdff;
+    }
+
+    .col-filter-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      padding: 3px 4px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .col-filter-item:hover {
+      background: #eaf3fd;
+    }
+
+    .col-filter-item span.val {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .col-filter-item span.cnt {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .col-menu-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .col-menu-footer .button {
+      height: 34px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -1441,6 +1682,10 @@
 
         <section class="table-shell" aria-label="Registros de instrucción">
           <div class="table-tools">
+            <div class="table-tools-left" id="active-filters-bar" hidden>
+              <span class="active-filter-chip" id="active-filters-summary"></span>
+              <button class="clear-filters-btn" id="clear-all-filters" type="button">Limpiar filtros y orden</button>
+            </div>
             <label class="page-size" for="page-size">
               Filas
               <select id="page-size">
@@ -1519,6 +1764,26 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div class="col-menu-popover" id="col-menu-popover" hidden role="dialog" aria-label="Filtrar y ordenar columna">
+    <div class="col-menu-title" id="col-menu-title">Columna</div>
+    <div class="col-sort-actions">
+      <button class="col-sort-btn" id="col-sort-asc" type="button">▲ Ordenar A - Z / Menor a Mayor</button>
+      <button class="col-sort-btn" id="col-sort-desc" type="button">▼ Ordenar Z - A / Mayor a Menor</button>
+      <button class="col-sort-btn" id="col-sort-clear" type="button" hidden>✕ Quitar orden</button>
+    </div>
+    <div class="col-menu-divider"></div>
+    <input class="col-filter-search" id="col-filter-search" type="search" placeholder="Buscar valor..." autocomplete="off">
+    <div class="col-filter-quick">
+      <button type="button" id="col-filter-select-all">Seleccionar todo</button>
+      <button type="button" id="col-filter-select-none">Limpiar</button>
+    </div>
+    <div class="col-filter-list" id="col-filter-list"></div>
+    <div class="col-menu-footer">
+      <button class="button" type="button" id="col-filter-clear">Quitar filtro</button>
+      <button class="button primary" type="button" id="col-filter-apply">Aplicar</button>
+    </div>
   </div>
 
   <div id="datalists"></div>
@@ -1620,6 +1885,16 @@
     const faltaSearch = document.querySelector("#falta-search");
     const faltaGroupsContainer = document.querySelector("#falta-groups");
     const faltaSelectedCount = document.querySelector("#falta-selected-count");
+    const activeFiltersBar = document.querySelector("#active-filters-bar");
+    const activeFiltersSummary = document.querySelector("#active-filters-summary");
+    const clearAllFiltersButton = document.querySelector("#clear-all-filters");
+    const colMenuPopover = document.querySelector("#col-menu-popover");
+    const colMenuTitle = document.querySelector("#col-menu-title");
+    const colSortAscBtn = document.querySelector("#col-sort-asc");
+    const colSortDescBtn = document.querySelector("#col-sort-desc");
+    const colSortClearBtn = document.querySelector("#col-sort-clear");
+    const colFilterSearch = document.querySelector("#col-filter-search");
+    const colFilterList = document.querySelector("#col-filter-list");
     const datalistsContainer = document.querySelector("#datalists");
     const minColumnWidth = 70;
 
@@ -1636,6 +1911,11 @@
     let configOptions = { alojamientos: [], art19: [], faltas: [], faltasGrupos: [] };
     let configLoadPromise = null;
     let selectedFaltas = new Set();
+    const columnFilters = new Map();
+    let sortState = { columnIndex: null, direction: null };
+    let activeMenuColumn = null;
+    let pendingFilterValues = new Set();
+    let currentColumnUniqueValues = [];
 
     // ── Utilidades ──
     const normalizeText = (value) => String(value ?? "")
@@ -1733,16 +2013,201 @@
         });
     };
 
-    // ── Tabla ──
+    // ── Tabla: filtrado y orden por columna ──
+    const parseSortableDate = (value) => {
+      const text = String(value ?? "").trim();
+      if (!text || /^0+[\/\-]0+[\/\-]0+$/.test(text)) return null;
+      let match = text.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[T\s]+(\d{1,2}):(\d{2}))?$/);
+      if (match) {
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3]);
+        const hour = Number(match[4] || 0);
+        const minute = Number(match[5] || 0);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return new Date(year, month - 1, day, hour, minute).getTime();
+        }
+      }
+      match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?$/);
+      if (match) {
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const hour = Number(match[4] || 0);
+        const minute = Number(match[5] || 0);
+        return new Date(year, month - 1, day, hour, minute).getTime();
+      }
+      return null;
+    };
+
+    const parseSortableNumber = (value) => {
+      const text = String(value ?? "").trim();
+      if (!text) return null;
+      if (/^-?\d+(\.\d{3})+(,\d+)?$/.test(text)) {
+        const num = Number(text.replace(/\./g, "").replace(",", "."));
+        return Number.isFinite(num) ? num : null;
+      }
+      if (/^-?\d+([.,]\d+)?$/.test(text)) {
+        const num = Number(text.replace(",", "."));
+        return Number.isFinite(num) ? num : null;
+      }
+      return null;
+    };
+
+    const compareCellValues = (rawA, rawB, direction) => {
+      const a = String(rawA ?? "").trim();
+      const b = String(rawB ?? "").trim();
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+
+      const factor = direction === "desc" ? -1 : 1;
+      const dateA = parseSortableDate(a);
+      const dateB = parseSortableDate(b);
+      if (dateA !== null && dateB !== null && dateA !== dateB) {
+        return (dateA - dateB) * factor;
+      }
+
+      const numA = parseSortableNumber(a);
+      const numB = parseSortableNumber(b);
+      if (numA !== null && numB !== null && numA !== numB) {
+        return (numA - numB) * factor;
+      }
+
+      return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" }) * factor;
+    };
+
+    const updateActiveFiltersBar = () => {
+      const parts = [];
+      if (columnFilters.size) {
+        parts.push(`${columnFilters.size} ${columnFilters.size === 1 ? "columna filtrada" : "columnas filtradas"}`);
+      }
+      if (sortState.columnIndex !== null) {
+        const dirLabel = sortState.direction === "asc" ? "A - Z / Menor a Mayor" : "Z - A / Mayor a Menor";
+        parts.push(`Orden: ${HEADERS[sortState.columnIndex]} (${dirLabel})`);
+      }
+      if (!parts.length) {
+        activeFiltersBar.hidden = true;
+        return;
+      }
+      activeFiltersSummary.textContent = parts.join(" · ");
+      activeFiltersBar.hidden = false;
+    };
+
+    const closeColumnMenu = () => {
+      colMenuPopover.hidden = true;
+      activeMenuColumn = null;
+    };
+
+    const renderColumnFilterList = () => {
+      const query = normalizeText(colFilterSearch.value || "").trim();
+      colFilterList.innerHTML = "";
+      const visibleItems = currentColumnUniqueValues.filter(({ label }) => !query || normalizeText(label).includes(query));
+
+      if (!visibleItems.length) {
+        const empty = document.createElement("div");
+        empty.className = "form-status";
+        empty.textContent = "Sin coincidencias.";
+        colFilterList.appendChild(empty);
+        return;
+      }
+
+      visibleItems.forEach(({ value, label, count }) => {
+        const row = document.createElement("label");
+        row.className = "col-filter-item";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = pendingFilterValues.has(value);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) pendingFilterValues.add(value);
+          else pendingFilterValues.delete(value);
+        });
+        const valSpan = document.createElement("span");
+        valSpan.className = "val";
+        valSpan.textContent = label;
+        valSpan.title = label;
+        const cntSpan = document.createElement("span");
+        cntSpan.className = "cnt";
+        cntSpan.textContent = `(${count})`;
+        row.append(checkbox, valSpan, cntSpan);
+        colFilterList.appendChild(row);
+      });
+    };
+
+    const openColumnMenu = (columnIndex, anchorEl) => {
+      if (activeMenuColumn === columnIndex && !colMenuPopover.hidden) {
+        closeColumnMenu();
+        return;
+      }
+
+      activeMenuColumn = columnIndex;
+      colMenuTitle.textContent = HEADERS[columnIndex];
+      colSortAscBtn.classList.toggle("is-active", sortState.columnIndex === columnIndex && sortState.direction === "asc");
+      colSortDescBtn.classList.toggle("is-active", sortState.columnIndex === columnIndex && sortState.direction === "desc");
+      colSortClearBtn.hidden = sortState.columnIndex !== columnIndex;
+
+      // Valores disponibles considerando la busqueda global y los filtros de otras columnas.
+      const globalQuery = normalizeText(tableSearch?.value || "").trim();
+      const counts = new Map();
+      allRows.forEach((row) => {
+        if (globalQuery && !normalizeText(row.join(" ")).includes(globalQuery)) return;
+        for (const [colIdx, allowed] of columnFilters.entries()) {
+          if (colIdx === columnIndex) continue;
+          if (!allowed.has(String(row[colIdx] ?? "").trim())) return;
+        }
+        const val = String(row[columnIndex] ?? "").trim();
+        counts.set(val, (counts.get(val) || 0) + 1);
+      });
+
+      currentColumnUniqueValues = [...counts.entries()]
+        .sort(([a], [b]) => compareCellValues(a, b, "asc"))
+        .map(([value, count]) => ({ value, label: value || "(Vacías)", count }));
+
+      const existingFilter = columnFilters.get(columnIndex);
+      pendingFilterValues = existingFilter
+        ? new Set(existingFilter)
+        : new Set(currentColumnUniqueValues.map((item) => item.value));
+
+      colFilterSearch.value = "";
+      renderColumnFilterList();
+
+      colMenuPopover.hidden = false;
+      const rect = anchorEl.getBoundingClientRect();
+      const popWidth = colMenuPopover.offsetWidth || 290;
+      const popHeight = colMenuPopover.offsetHeight || 360;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12));
+      const top = rect.bottom + 6 + popHeight > window.innerHeight
+        ? Math.max(12, rect.top - popHeight - 6)
+        : rect.bottom + 6;
+      colMenuPopover.style.left = `${left}px`;
+      colMenuPopover.style.top = `${top}px`;
+      colFilterSearch.focus();
+    };
+
     const applySearch = () => {
       const query = normalizeText(tableSearch?.value || "").trim();
-      const pairs = allRows
+      let pairs = allRows
         .map((row, index) => ({ row, rowNumber: allRowNumbers[index] }))
-        .filter(({ row }) => !query || normalizeText(row.join(" ")).includes(query))
-        .reverse(); // los mas recientes primero
+        .filter(({ row }) => {
+          if (query && !normalizeText(row.join(" ")).includes(query)) return false;
+          for (const [colIdx, allowed] of columnFilters.entries()) {
+            if (!allowed.has(String(row[colIdx] ?? "").trim())) return false;
+          }
+          return true;
+        });
+
+      if (sortState.columnIndex !== null && sortState.direction) {
+        const colIdx = sortState.columnIndex;
+        const dir = sortState.direction;
+        pairs.sort((a, b) => compareCellValues(a.row[colIdx], b.row[colIdx], dir));
+      } else {
+        pairs = pairs.reverse(); // los mas recientes primero por defecto
+      }
+
       filteredRows = pairs.map(({ row }) => row);
       filteredRowNumbers = pairs.map(({ rowNumber }) => rowNumber);
       currentPage = 1;
+      updateActiveFiltersBar();
       renderCurrentPage();
     };
 
@@ -1775,10 +2240,35 @@
       const visibleRows = filteredRows.slice(startIndex, startIndex + pageSize);
 
       theadRow.innerHTML = "";
-      HEADERS.forEach((header) => {
+      HEADERS.forEach((header, columnIndex) => {
         const th = document.createElement("th");
-        th.textContent = header;
         if (LONG_TEXT_HEADERS.has(header)) th.classList.add("long-text");
+
+        const inner = document.createElement("div");
+        inner.className = "th-inner";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "th-label";
+        labelSpan.textContent = header;
+
+        const isSorted = sortState.columnIndex === columnIndex;
+        const isFiltered = columnFilters.has(columnIndex);
+        const menuBtn = document.createElement("button");
+        menuBtn.type = "button";
+        menuBtn.className = "col-menu-btn";
+        if (isSorted || isFiltered) menuBtn.classList.add("is-active");
+        menuBtn.setAttribute("aria-label", `Filtrar y ordenar ${header}`);
+        menuBtn.title = "Filtrar y ordenar";
+        menuBtn.textContent = isSorted
+          ? (sortState.direction === "asc" ? "▲" : "▼")
+          : (isFiltered ? "⧩" : "▾");
+        menuBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          openColumnMenu(columnIndex, menuBtn);
+        });
+
+        inner.append(labelSpan, menuBtn);
+        th.appendChild(inner);
         theadRow.appendChild(th);
       });
       const actionsHeader = document.createElement("th");
@@ -2255,7 +2745,7 @@
       if (type === "date") return inputDateToSheet(input.value);
       if (type === "datetime") return inputDateTimeToSheet(input.value);
       if (type === "time") return input.value || "";
-      if (type === "yesno" || type === "config-select" || type === "falta-multi") return input.value.trim();
+      if (type === "yesno" || type === "config-select" || type === "falta-multi" || type === "interno") return input.value.trim();
       return input.value.trim().toUpperCase();
     };
 
@@ -2353,7 +2843,7 @@
         const text = String(value ?? "");
         return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
       };
-      const rows = [...filteredRows].reverse(); // mismo orden que la hoja
+      const rows = sortState.columnIndex !== null ? filteredRows : [...filteredRows].reverse();
       const csv = [HEADERS, ...rows].map((row) => row.map(escapeCell).join(";")).join("\r\n");
       const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
@@ -2391,9 +2881,64 @@
     faltaModal.addEventListener("click", (event) => {
       if (event.target === faltaModal) setFaltaModalOpen(false);
     });
+    colSortAscBtn.addEventListener("click", () => {
+      if (activeMenuColumn === null) return;
+      sortState = { columnIndex: activeMenuColumn, direction: "asc" };
+      closeColumnMenu();
+      applySearch();
+    });
+    colSortDescBtn.addEventListener("click", () => {
+      if (activeMenuColumn === null) return;
+      sortState = { columnIndex: activeMenuColumn, direction: "desc" };
+      closeColumnMenu();
+      applySearch();
+    });
+    colSortClearBtn.addEventListener("click", () => {
+      sortState = { columnIndex: null, direction: null };
+      closeColumnMenu();
+      applySearch();
+    });
+    colFilterSearch.addEventListener("input", renderColumnFilterList);
+    document.querySelector("#col-filter-select-all").addEventListener("click", () => {
+      const query = normalizeText(colFilterSearch.value || "").trim();
+      currentColumnUniqueValues
+        .filter(({ label }) => !query || normalizeText(label).includes(query))
+        .forEach(({ value }) => pendingFilterValues.add(value));
+      renderColumnFilterList();
+    });
+    document.querySelector("#col-filter-select-none").addEventListener("click", () => {
+      const query = normalizeText(colFilterSearch.value || "").trim();
+      currentColumnUniqueValues
+        .filter(({ label }) => !query || normalizeText(label).includes(query))
+        .forEach(({ value }) => pendingFilterValues.delete(value));
+      renderColumnFilterList();
+    });
+    document.querySelector("#col-filter-clear").addEventListener("click", () => {
+      if (activeMenuColumn !== null) columnFilters.delete(activeMenuColumn);
+      closeColumnMenu();
+      applySearch();
+    });
+    document.querySelector("#col-filter-apply").addEventListener("click", () => {
+      if (activeMenuColumn === null) return;
+      if (pendingFilterValues.size === currentColumnUniqueValues.length) {
+        columnFilters.delete(activeMenuColumn);
+      } else {
+        columnFilters.set(activeMenuColumn, new Set(pendingFilterValues));
+      }
+      closeColumnMenu();
+      applySearch();
+    });
+    clearAllFiltersButton.addEventListener("click", () => {
+      columnFilters.clear();
+      sortState = { columnIndex: null, direction: null };
+      closeColumnMenu();
+      applySearch();
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      if (faltaModal.classList.contains("open")) {
+      if (!colMenuPopover.hidden) {
+        closeColumnMenu();
+      } else if (faltaModal.classList.contains("open")) {
         setFaltaModalOpen(false);
       } else if (recordModal.classList.contains("open")) {
         setModalOpen(false);
@@ -2401,6 +2946,9 @@
     });
     document.addEventListener("pointerdown", (event) => {
       if (!event.target.closest?.(".autocomplete-field")) hideInternoSuggestions();
+      if (!colMenuPopover.hidden && !event.target.closest?.("#col-menu-popover") && !event.target.closest?.(".col-menu-btn")) {
+        closeColumnMenu();
+      }
     });
     tableSearch.addEventListener("input", applySearch);
     pageSizeSelect.addEventListener("change", () => {
